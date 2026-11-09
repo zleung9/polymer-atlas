@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+.local
+artifacts
+node_modules
+frontend/node_modules
+frontend/dist
+**/.npm-cache
+**/node_modules
+**/*.tsbuildinfo
+backend/.venv
+**/__pycache__
+.pytest_cache
+tests
+seed

@@ -1,0 +1,6 @@
+{
+  "name": "polymer-atlas-catalog-tools",
+  "private": true,
+  "scripts": {"seed:catalog": "node scripts/build_catalog.cjs"},
+  "dependencies": {"jsdom": "26.1.0", "turndown": "7.2.0", "turndown-plugin-gfm": "1.0.2"}
+}

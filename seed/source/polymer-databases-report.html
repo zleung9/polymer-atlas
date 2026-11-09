@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polymer Databases — Comprehensive Inspection Report</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --card-bg: #ffffff; --border: #dee2e6;
+    --primary: #2c3e50; --accent: #3498db; --accent2: #e74c3c;
+    --tag-bg: #ecf0f1; --tag-text: #2c3e50;
+    --thermal: #e74c3c; --mech: #3498db; --optical: #9b59b6;
+    --elec: #f39c12; --struct: #27ae60; --solub: #1abc9c;
+    --gen: #e67e22; --other: #7f8c8d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: #333; line-height: 1.6; }
+  .header { background: linear-gradient(135deg, #2c3e50, #3498db); color: #fff; padding: 2rem 1rem; text-align: center; }
+  .header h1 { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  .header p { opacity: 0.85; font-size: 0.95rem; }
+  .summary-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; padding: 1rem; background: #fff; border-bottom: 1px solid var(--border); }
+  .summary-chip { background: var(--tag-bg); border-radius: 20px; padding: 0.3rem 0.8rem; font-size: 0.82rem; font-weight: 600; color: var(--tag-text); }
+  .container { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+  .toc { background: #fff; border-radius: 8px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--border); }
+  .toc h2 { font-size: 1.1rem; margin-bottom: 0.6rem; }
+  .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.4rem; }
+  .toc-grid a { text-decoration: none; color: var(--accent); font-size: 0.88rem; padding: 0.2rem 0; }
+  .toc-grid a:hover { text-decoration: underline; }
+  .card { background: var(--card-bg); border-radius: 10px; margin-bottom: 1.5rem; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .card-header { padding: 1rem 1.2rem; display: flex; align-items: center; gap: 0.8rem; border-bottom: 1px solid var(--border); }
+  .card-header .num { background: var(--primary); color: #fff; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+  .card-header h2 { font-size: 1.15rem; flex: 1; }
+  .card-header .status { font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 12px; font-weight: 600; text-transform: uppercase; }
+  .status-complete { background: #d5f5e3; color: #1e8449; }
+  .status-partial { background: #fef9e7; color: #b7950b; }
+  .status-blocked { background: #fadbd8; color: #c0392b; }
+  .card-body { padding: 1rem 1.2rem; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
+  .meta-label { font-weight: 600; font-size: 0.82rem; color: #555; min-width: 80px; }
+  .meta-value { font-size: 0.88rem; }
+  .meta-value a { color: var(--accent); text-decoration: none; }
+  .meta-value a:hover { text-decoration: underline; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0; }
+  .tag { font-size: 0.72rem; padding: 0.15rem 0.55rem; border-radius: 10px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .tag-thermal { background: var(--thermal); }
+  .tag-mech { background: var(--mech); }
+  .tag-optical { background: var(--optical); }
+  .tag-elec { background: var(--elec); }
+  .tag-struct { background: var(--struct); }
+  .tag-solub { background: var(--solub); }
+  .tag-gen { background: var(--gen); }
+  .tag-other { background: var(--other); }
+  .tag-dataset { background: #34495e; }
+  .section-title { font-size: 0.88rem; font-weight: 700; color: var(--primary); margin: 0.8rem 0 0.4rem; padding-bottom: 0.2rem; border-bottom: 2px solid var(--accent); display: inline-block; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 0.5rem 0; }
+  th { background: #f1f3f5; text-align: left; padding: 0.4rem 0.6rem; font-weight: 600; border: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 0.35rem 0.6rem; border: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) { background: #fafbfc; }
+  .file-list { font-size: 0.82rem; margin: 0.4rem 0; }
+  .file-list li { margin: 0.2rem 0; }
+  .file-list code { background: #f1f3f5; padding: 0.1rem 0.3rem; border-radius: 3px; font-size: 0.78rem; }
+  .note { background: #fef9e7; border-left: 3px solid #f1c40f; padding: 0.5rem 0.8rem; margin: 0.6rem 0; font-size: 0.82rem; border-radius: 0 4px 4px 0; }
+  .warn { background: #fadbd8; border-left: 3px solid #e74c3c; padding: 0.5rem 0.8rem; margin: 0.6rem 0; font-size: 0.82rem; border-radius: 0 4px 4px 0; }
+  .collapsible { cursor: pointer; }
+  .collapsible-content { display: none; }
+  .collapsible.open + .collapsible-content { display: block; }
+  .back-top { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--accent); color: #fff; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2); text-decoration: none; display: flex; align-items: center; justify-content: center; }
+  .back-top:hover { background: #2980b9; }
+  .footer { text-align: center; padding: 1.5rem; color: #999; font-size: 0.82rem; }
+  @media (max-width: 768px) {
+    .container { padding: 0.5rem; }
+    .card-body { padding: 0.8rem; }
+    table { font-size: 0.75rem; }
+    th, td { padding: 0.25rem 0.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Polymer Databases — Comprehensive Inspection Report</h1>
+  <p>20 datasets at <code>/Volumes/SSD 2TB/Polymer-Databases/</code> &amp; <code>hpc:/polymer-multi-modal/open-databases/</code></p>
+</div>
+
+<div class="summary-bar">
+  <span class="summary-chip">20 Datasets</span>
+  <span class="summary-chip">~1.1M+ Polymer SMILES</span>
+  <span class="summary-chip">157–258 Property Columns</span>
+  <span class="summary-chip">MD / DFT / QM / ML</span>
+  <span class="summary-chip">6 Generative Models</span>
+  <span class="summary-chip">3 Solubility Datasets</span>
+  <span class="summary-chip">Updated 2026-07-29</span>
+</div>
+
+<div class="container">
+
+<!-- TABLE OF CONTENTS -->
+<div class="toc">
+  <h2>Index</h2>
+  <div class="toc-grid">
+    <a href="#ds01">01 — RadonPy (PI1070)</a>
+    <a href="#ds02">02 — PI1M</a>
+    <a href="#ds03">03 — SMiPoly</a>
+    <a href="#ds04">04 — PolyUniverse</a>
+    <a href="#ds05">05 — OMG</a>
+    <a href="#ds06">06 — OMG-Physical-Properties</a>
+    <a href="#ds07">07 — polyOne</a>
+    <a href="#ds08">08 — ToPoRg</a>
+    <a href="#ds09">09 — PolySol</a>
+    <a href="#ds10">10 — PolyOmics</a>
+    <a href="#ds11">11 — Crystal16 Solubility</a>
+    <a href="#ds12">12 — PPPDB</a>
+    <a href="#ds13">13 — PolyID</a>
+    <a href="#ds14">14 — Polymer-Scholar</a>
+    <a href="#ds15">15 — TROPIC</a>
+    <a href="#ds16">16 — NanoMine</a>
+    <a href="#ds17">17 — Polymer-MD-Database</a>
+    <a href="#ds18">18 — HTP-MD</a>
+    <a href="#ds19">19 — OPoly26</a>
+    <a href="#ds20">20 — OpenPoly</a>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 01 RadonPy -->
+<!-- ============================================================ -->
+<div class="card" id="ds01">
+  <div class="card-header">
+    <span class="num">01</span>
+    <h2>RadonPy — PI1070</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Aoki et al., <em>npj Comput Mater</em> 8, 222 (2022) · <a href="https://github.com/RadonPy/RadonPy">GitHub</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>1,077</strong> polymers × <strong>157</strong> columns</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">All-atom classical MD simulation results</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">RadonPy automated MD pipeline (LAMMPS + GAFF/OPLS-AA)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">Tg</span><span class="tag tag-thermal">Cp</span><span class="tag tag-thermal">Cv</span>
+      <span class="tag tag-mech">Bulk Modulus</span><span class="tag tag-mech">Compressibility</span>
+      <span class="tag tag-optical">Refractive Index</span>
+      <span class="tag tag-elec">Dielectric Const</span>
+      <span class="tag tag-thermal">Thermal Conductivity</span><span class="tag tag-thermal">Thermal Diffusivity</span>
+      <span class="tag tag-struct">Rg</span><span class="tag tag-struct">r²</span><span class="tag tag-struct">Density</span><span class="tag tag-struct">Self-Diffusion</span>
+      <span class="tag tag-other">QM (mono)</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>RadonPy/data/PI1070.csv</code> — Main data (1,077 rows × 157 cols)</li>
+    </ul>
+
+    <span class="section-title">Column Groups (157 total)</span>
+    <table>
+      <tr><th>Group</th><th>Columns</th><th>Count</th></tr>
+      <tr><td>Identification</td><td>monomer_ID, smiles, polymer_class</td><td>3</td></tr>
+      <tr><td>Monomer QM</td><td>mol_weight_monomer, qm_total_energy, qm_homo, qm_lumo, qm_dipole_*, qm_polarizability_*</td><td>~10</td></tr>
+      <tr><td>MD Input</td><td>temp, press, tacticity, DP, n_mol</td><td>5</td></tr>
+      <tr><td>Density</td><td>density (+ _min, _max, _std, _count)</td><td>5</td></tr>
+      <tr><td>Chain Structure</td><td>Rg (+ _min, _max, _std), r2 (+ _min, _max, _std)</td><td>8</td></tr>
+      <tr><td>Transport</td><td>self_diffusion (+ _min, _max, _std, _count)</td><td>5</td></tr>
+      <tr><td>Thermal</td><td>Cp, Cv</td><td>2</td></tr>
+      <tr><td>Mechanical</td><td>compressibility, bulk_modulus, isentropic_compressibility</td><td>3</td></tr>
+      <tr><td>Thermal Expansion</td><td>volume_expansion, linear_expansion</td><td>2</td></tr>
+      <tr><td>Electrical</td><td>static_dielectric_const, dielectric_const_dc</td><td>2</td></tr>
+      <tr><td>Optical</td><td>refractive_index</td><td>1</td></tr>
+      <tr><td>Order Param</td><td>nematic_order_parameter</td><td>1</td></tr>
+      <tr><td>Thermal Cond.</td><td>thermal_conductivity, thermal_diffusivity</td><td>2</td></tr>
+      <tr><td>TC Decomposition</td><td>TC_ke/pe/pair/bond/angle/dihed/improper/kspace (+ _min/_max/_std/_count)</td><td>40</td></tr>
+      <tr><td>Other / Derived</td><td>Remaining descriptors</td><td>~68</td></tr>
+    </table>
+
+    <span class="section-title">Properties Summary</span>
+    <table>
+      <tr><th>Property</th><th>Unit / Note</th></tr>
+      <tr><td>Density</td><td>g/cm³ (+ min/max/std/count)</td></tr>
+      <tr><td>Radius of Gyration (Rg)</td><td>Å (+ min/max/std)</td></tr>
+      <tr><td>End-to-End Distance (r²)</td><td>Å² (+ min/max/std)</td></tr>
+      <tr><td>Self-Diffusion Coefficient</td><td>cm²/s (+ min/max/std/count)</td></tr>
+      <tr><td>Isobaric Heat Capacity (Cp)</td><td>J/(mol·K)</td></tr>
+      <tr><td>Isochoric Heat Capacity (Cv)</td><td>J/(mol·K)</td></tr>
+      <tr><td>Compressibility</td><td>1/Pa</td></tr>
+      <tr><td>Bulk Modulus</td><td>Pa</td></tr>
+      <tr><td>Volume Expansion Coeff.</td><td>1/K</td></tr>
+      <tr><td>Linear Expansion Coeff.</td><td>1/K</td></tr>
+      <tr><td>Static Dielectric Const.</td><td>—</td></tr>
+      <tr><td>DC Dielectric Const.</td><td>—</td></tr>
+      <tr><td>Refractive Index</td><td>—</td></tr>
+      <tr><td>Thermal Conductivity</td><td>W/(m·K)</td></tr>
+      <tr><td>Thermal Diffusivity</td><td>m²/s</td></tr>
+    </table>
+
+    <div class="note">Each MD property has statistics columns (_min, _max, _mean, _std, _count) from multiple production runs. TC decompositions (kinetic, potential, pair, bond, angle, dihedral, improper, kspace) each have _min/_max/_std/_count sub-columns.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 02 PI1M -->
+<!-- ============================================================ -->
+<div class="card" id="ds02">
+  <div class="card-header">
+    <span class="num">02</span>
+    <h2>PI1M — Polymer Informatics 1M SMILES</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Wang et al., <em>Macromolecules</em> 53, 18, 7800–7809 (2020) · <a href="https://github.com/Changwenx/PI1M">GitHub</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>995,799</strong> polymer SMILES (v1) · <strong>995,799</strong> + SA Score (v2)</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Virtual polymer library (SMILES only, no computed properties)</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">Generator: RNN-based SMILES generation; downstream models vary</span></div>
+    <div class="tag-row">
+      <span class="tag tag-gen">SMILES Generator</span>
+      <span class="tag tag-struct">p-SMILES</span>
+      <span class="tag tag-other">SA Score</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>PI1M/PI1M.csv</code> — 995,799 rows × 1 col: <code>SMILES</code></li>
+      <li><code>PI1M/PI1M_v2.csv</code> — 995,799 rows × 2 cols: <code>SMILES</code>, <code>SA Score</code></li>
+    </ul>
+
+    <span class="section-title">Columns</span>
+    <table>
+      <tr><th>File</th><th>Column</th><th>Description</th></tr>
+      <tr><td>PI1M.csv</td><td>SMILES</td><td>Polymer SMILES string (p-SMILES with wildcard [*])</td></tr>
+      <tr><td>PI1M_v2.csv</td><td>SMILES</td><td>Same polymer SMILES</td></tr>
+      <tr><td>PI1M_v2.csv</td><td>SA Score</td><td>Synthetic Accessibility score (0–10, lower = easier)</td></tr>
+    </table>
+
+    <div class="note">PI1M is a generative dataset — it provides SMILES only, no computed physical properties. It is the largest polymer SMILES collection and is used as training data for downstream property prediction models.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 03 SMiPoly -->
+<!-- ============================================================ -->
+<div class="card" id="ds03">
+  <div class="card-header">
+    <span class="num">03</span>
+    <h2>SMiPoly — Systematic Monomer library for Inverse design of Polymers</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Kuwajima et al. · <a href="https://github.com/kuwajima/SMiPoly">GitHub</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>~574,837</strong> generated polymers · Monomer set varies</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Rule-based polymer generation from monomer libraries</span></div>
+    <div class="tag-row">
+      <span class="tag tag-gen">Polymer Generator</span>
+      <span class="tag tag-struct">SMILES</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>sample_data/202207_smip_monset.csv</code> — Monomer library</li>
+      <li><code>sample_data/SMiPoly_001_generatedPolymer.csv.zip</code> — 574,837 generated polymers (~65 MB compressed)</li>
+      <li><code>sample_data/tutorial_aziridine.csv</code> — Tutorial example</li>
+    </ul>
+
+    <span class="section-title">Monomer Library (202207_smip_monset.csv)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>comID</td><td>Compound ID</td></tr>
+      <tr><td>MolecularFormula</td><td>Molecular formula</td></tr>
+      <tr><td>MolecularWeight</td><td>Molecular weight</td></tr>
+      <tr><td>SMILES</td><td>Monomer SMILES</td></tr>
+      <tr><td>IUPACName</td><td>IUPAC name</td></tr>
+    </table>
+
+    <span class="section-title">Generated Polymers (SMiPoly_001_generatedPolymer.csv)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>mon1</td><td>Monomer 1 SMILES</td></tr>
+      <tr><td>mon2</td><td>Monomer 2 SMILES</td></tr>
+      <tr><td>polym</td><td>Generated polymer SMILES (p-SMILES)</td></tr>
+      <tr><td>polymer_class</td><td>Polymer class (e.g., polyamide, polyester, polyurethane)</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 04 PolyUniverse -->
+<!-- ============================================================ -->
+<div class="card" id="ds04">
+  <div class="card-header">
+    <span class="num">04</span>
+    <h2>PolyUniverse — Epoxy & Thermoset Polymer Property Prediction</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Yamada et al. · Pretrained DNN + RF models + generated monomer libraries</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>6,940</strong> diCOOH + <strong>35,032</strong> epoxy_diE + <strong>9,815</strong> epoxy_diN monomers</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Virtual monomer libraries + pretrained DNN/RF property predictors + feature mappings</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">TensorFlow DNN ensemble (Morgan Fingerprint → DNN) · sklearn RF (BLR)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">Tg</span><span class="tag tag-thermal">Tm</span><span class="tag tag-thermal">Td</span>
+      <span class="tag tag-mech">YM</span><span class="tag tag-mech">TSb</span><span class="tag tag-mech">TSy</span>
+      <span class="tag tag-other">Gas Permeability</span>
+      <span class="tag tag-gen">DNN Model</span><span class="tag tag-gen">RF Model</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>Generation/diCOOH.csv</code> — 6,940 rows × 1 col: <code>Smiles</code></li>
+      <li><code>Generation/epoxy_diE.csv</code> — 35,032 rows × 1 col: <code>Smiles</code></li>
+      <li><code>Generation/epoxy_diN.csv</code> — 9,815 rows × 1 col: <code>Smiles</code></li>
+      <li><code>Generation/PBI.py, PI-PIM.py, epoxy.py, vitrimer.py</code> — Monomer generation scripts</li>
+      <li><code>Prediction/Gas_permeabilities.py</code> — Gas permeability prediction script</li>
+      <li><code>Prediction/Thermal_Property.py</code> — Tg, Tm, Td prediction script</li>
+      <li><code>Prediction/Mechanical_Property.py</code> — YM, TSb, TSy prediction script</li>
+      <li><code>Prediction/pretrained_models/DNN_BLR_desc/DNN_0–15</code> — 16 DNN models (descriptor-based)</li>
+      <li><code>Prediction/pretrained_models/DNN_BLR_fing/DNN_0–15</code> — 16 DNN models (fingerprint-based)</li>
+      <li><code>Prediction/pretrained_models/RF_BLR_desc.sav</code> — RF model (descriptor-based)</li>
+      <li><code>Prediction/pretrained_models/RF_BLR_fing.sav</code> — RF model (fingerprint-based)</li>
+      <li><code>Prediction/pretrained_models/datasetA_imputed_all.csv</code> — Training data with BLR-imputed gas permeability values</li>
+    </ul>
+
+    <span class="section-title">Pickle Feature Mapping Files (12 files — all loadable with monkey-patch)</span>
+    <table>
+      <tr><th>File</th><th>Type</th><th>Shape / Length</th><th>Description</th></tr>
+      <tr><td>Corr_Gas.pickle</td><td>DataFrame</td><td>(3,209, 2)</td><td>Fingerprint bit → positional index mapping (Gas model)</td></tr>
+      <tr><td>Corr_Tg.pickle</td><td>DataFrame</td><td>(26,402, 2)</td><td>Fingerprint bit → positional index mapping (Tg model)</td></tr>
+      <tr><td>Corr_ym.pickle</td><td>DataFrame</td><td>(45,789, 2)</td><td>Fingerprint bit → positional index mapping (YM model)</td></tr>
+      <tr><td>Columns_Gas.pickle</td><td>Index (Int64Index)</td><td>length 114</td><td>Feature column subset for Gas model</td></tr>
+      <tr><td>Columns_Tg.pickle</td><td>Index (Int64Index)</td><td>length 1,176</td><td>Feature column subset for Tg model</td></tr>
+      <tr><td>Columns_ym.pickle</td><td>Index (Int64Index)</td><td>length 129</td><td>Feature column subset for YM model</td></tr>
+      <tr><td>polymer.keys_Gas.pickle</td><td>list[int]</td><td>length 77</td><td>Substructure key indices (Gas model)</td></tr>
+      <tr><td>polymer.keys_Tg.pickle</td><td>list[int]</td><td>length 41</td><td>Substructure key indices (Tg model)</td></tr>
+      <tr><td>polymer.keys_ym.pickle</td><td>list[int]</td><td>length 20</td><td>Substructure key indices (YM model)</td></tr>
+      <tr><td>unique_list_Gas.pickle</td><td>list[int]</td><td>length 3,209</td><td>Unique Morgan fingerprint bit IDs (Gas)</td></tr>
+      <tr><td>unique_list_Tg.pickle</td><td>list[int]</td><td>length 26,402</td><td>Unique Morgan fingerprint bit IDs (Tg)</td></tr>
+      <tr><td>unique_list_ym.pickle</td><td>list[int]</td><td>length 45,789</td><td>Unique Morgan fingerprint bit IDs (YM)</td></tr>
+    </table>
+
+    <span class="section-title">Predicted Properties (from source code & model outputs)</span>
+    <table>
+      <tr><th>Category</th><th>Property</th><th>Unit</th><th>Script</th><th># Features</th></tr>
+      <tr><td>Thermal</td><td>Glass Transition Temperature (Tg)</td><td>℃</td><td>Thermal_Property.py</td><td>1,176</td></tr>
+      <tr><td>Thermal</td><td>Melting Temperature (Tm)</td><td>℃</td><td>Thermal_Property.py</td><td>1,176</td></tr>
+      <tr><td>Thermal</td><td>Decomposition Temperature (Td)</td><td>℃</td><td>Thermal_Property.py</td><td>1,176</td></tr>
+      <tr><td>Mechanical</td><td>Young's Modulus (YM)</td><td>GPa</td><td>Mechanical_Property.py</td><td>129</td></tr>
+      <tr><td>Mechanical</td><td>Tensile Strength at Break (TSb)</td><td>MPa</td><td>Mechanical_Property.py</td><td>129</td></tr>
+      <tr><td>Mechanical</td><td>Tensile Strength at Yield (TSy)</td><td>MPa</td><td>Mechanical_Property.py</td><td>129</td></tr>
+      <tr><td>Gas Permeability</td><td>Various gas permeabilities</td><td>Barrer</td><td>Gas_permeabilities.py</td><td>114</td></tr>
+    </table>
+
+    <div class="note">The prediction pipeline: (1) compute Morgan fingerprints (radius=3) from SMILES, (2) map fingerprint bit IDs → positional indices via Corr_*.pickle, (3) select feature subset via Columns_*.pickle (dimensionality reduction), (4) feed feature matrix into DNN or RF models. The 3 Columns_*.pickle files were pickled with pandas &lt;2.0 (Int64Index); to load them with pandas ≥2.0, add this monkey-patch before loading: <code>import sys, types; _mod = types.ModuleType('pandas.core.indexes.numeric'); _mod.Int64Index = pd.Index; _mod.UInt64Index = pd.Index; _mod.Float64Index = pd.Index; sys.modules['pandas.core.indexes.numeric'] = _mod</code>. The RF .sav models require sklearn ≤1.3 (incompatible node array dtype in sklearn 1.8+).</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 05 OMG -->
+<!-- ============================================================ -->
+<div class="card" id="ds05">
+  <div class="card-header">
+    <span class="num">05</span>
+    <h2>OMG — Open Macromolecular Genome</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Aldeghi & Coley, <em>Nat Commun</em> 13, 4827 (2022) · molecule_chef GNN generative model</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>77,281</strong> monomers · <strong>12,886,131</strong> polymer products</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Virtual monomer library + combinatorial polymer space + generative model</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">molecule_chef (GNN-based generative model)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-gen">GNN Generator</span>
+      <span class="tag tag-struct">SMILES</span>
+      <span class="tag tag-other">SC Score</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>OMG_monomers_CRU.zip → OMG_monomers.csv</code> — 77,281 rows × 18 cols</li>
+      <li><code>OMG_polymers.zip → OMG_polymers.csv</code> — 12,886,131 rows × 4 cols</li>
+      <li><code>OMG_code.zip</code> — molecule_chef GNN model code</li>
+    </ul>
+
+    <span class="section-title">Monomer Library (OMG_monomers.csv) — 18 Columns</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>acetylene</td><td>Acetylene-type monomer SMILES (or count)</td></tr>
+      <tr><td>di_acid_chloride</td><td>Di-acid chloride monomer</td></tr>
+      <tr><td>conjugated_di_bromide</td><td>Conjugated di-bromide monomer</td></tr>
+      <tr><td>cyclic_carbonate</td><td>Cyclic carbonate monomer</td></tr>
+      <tr><td>cyclic_ether</td><td>Cyclic ether monomer</td></tr>
+      <tr><td>cyclic_olefin</td><td>Cyclic olefin monomer</td></tr>
+      <tr><td>cyclic_sulfide</td><td>Cyclic sulfide monomer</td></tr>
+      <tr><td>di_amine</td><td>Di-amine monomer</td></tr>
+      <tr><td>di_carboxylic_acid</td><td>Di-carboxylic acid monomer</td></tr>
+      <tr><td>di_isocyanate</td><td>Di-isocyanate monomer</td></tr>
+      <tr><td>di_ol</td><td>Di-ol monomer</td></tr>
+      <tr><td>lactam</td><td>Lactam monomer</td></tr>
+      <tr><td>lactone</td><td>Lactone monomer</td></tr>
+      <tr><td>terminal_diene</td><td>Terminal diene monomer</td></tr>
+      <tr><td>vinyl</td><td>Vinyl monomer</td></tr>
+      <tr><td>hydroxy_carboxylic_acid</td><td>Hydroxy carboxylic acid monomer</td></tr>
+      <tr><td>smiles</td><td>Canonical SMILES of the monomer</td></tr>
+      <tr><td>SC_score</td><td>Synthetic Complexity score</td></tr>
+    </table>
+
+    <span class="section-title">Polymer Products (OMG_polymers.csv) — 4 Columns</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>reaction_idx</td><td>Reaction type index</td></tr>
+      <tr><td>reactant_1</td><td>First reactant monomer SMILES</td></tr>
+      <tr><td>reactant_2</td><td>Second reactant monomer SMILES</td></tr>
+      <tr><td>product</td><td>Product polymer SMILES</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 06 OMG-Physical-Properties -->
+<!-- ============================================================ -->
+<div class="card" id="ds06">
+  <div class="card-header">
+    <span class="num">06</span>
+    <h2>OMG-Physical-Properties — Active Learning Campaign</h2>
+    <span class="status status-partial">Partial</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Aldeghi & Coley, <em>Nat Commun</em> 13, 4827 (2022) · Same paper as OMG</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>12,680</strong> polymers with computed properties (batch 0)</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">DFT/semi-empirical computed properties for OMG polymers</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">Chemprop (D-MPNN) for active learning loop</span></div>
+    <div class="tag-row">
+      <span class="tag tag-optical">Refractive Index</span><span class="tag tag-optical">Abbe Number</span>
+      <span class="tag tag-elec">Dielectric Const</span>
+      <span class="tag tag-other">HOMO/LUMO</span><span class="tag tag-other">Dipole</span><span class="tag tag-other">Polarizability</span>
+      <span class="tag tag-solub">χ Parameter</span>
+      <span class="tag tag-struct">3D Descriptors</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>OMG_PhysicalProperties_code.zip</code> — Code + active learning data</li>
+      <li><code>OMG_train_batch_0_chemprop_with_reaction_id.csv</code> — 12,680 rows × 27 cols</li>
+      <li>Additional large zip files (not extracted)</li>
+    </ul>
+
+    <span class="section-title">Columns (27) — OMG_train_batch_0</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>methyl_terminated_product</td><td>Product polymer SMILES (methyl-terminated)</td></tr>
+      <tr><td>asphericity_Boltzmann_average</td><td>3D shape descriptor</td></tr>
+      <tr><td>eccentricity_Boltzmann_average</td><td>3D shape descriptor</td></tr>
+      <tr><td>inertial_shape_factor_Boltzmann_average</td><td>3D shape descriptor</td></tr>
+      <tr><td>radius_of_gyration_Boltzmann_average</td><td>3D size descriptor</td></tr>
+      <tr><td>spherocity_Boltzmann_average</td><td>3D shape descriptor</td></tr>
+      <tr><td>molecular_weight_Boltzmann_average</td><td>Molecular weight</td></tr>
+      <tr><td>logP_Boltzmann_average</td><td>Octanol-water partition coefficient</td></tr>
+      <tr><td>qed_Boltzmann_average</td><td>Drug-likeness score</td></tr>
+      <tr><td>TPSA_Boltzmann_average</td><td>Topological polar surface area</td></tr>
+      <tr><td>normalized_monomer_phi_Boltzmann_average</td><td>Monomer volume fraction</td></tr>
+      <tr><td>normalized_backbone_phi_Boltzmann_average</td><td>Backbone volume fraction</td></tr>
+      <tr><td>HOMO_minus_1_Boltzmann_average</td><td>HOMO-1 energy</td></tr>
+      <tr><td>HOMO_Boltzmann_average</td><td>HOMO energy</td></tr>
+      <tr><td>LUMO_Boltzmann_average</td><td>LUMO energy</td></tr>
+      <tr><td>LUMO_plus_1_Boltzmann_average</td><td>LUMO+1 energy</td></tr>
+      <tr><td>dipole_moment_Boltzmann_average</td><td>Dipole moment</td></tr>
+      <tr><td>quadrupole_moment_Boltzmann_average</td><td>Quadrupole moment</td></tr>
+      <tr><td>polarizability_Boltzmann_average</td><td>Polarizability</td></tr>
+      <tr><td>s1_energy_Boltzmann_average</td><td>Singlet excitation energy</td></tr>
+      <tr><td>dominant_transition_energy_Boltzmann_average</td><td>Dominant optical transition energy</td></tr>
+      <tr><td>dominant_transition_oscillator_strength_Boltzmann_average</td><td>Oscillator strength</td></tr>
+      <tr><td>t1_energy_Boltzmann_average</td><td>Triplet excitation energy</td></tr>
+      <tr><td>chi_parameter_water_mean</td><td>Flory-Huggins χ with water</td></tr>
+      <tr><td>chi_parameter_ethanol_mean</td><td>Flory-Huggins χ with ethanol</td></tr>
+      <tr><td>chi_parameter_chloroform_mean</td><td>Flory-Huggins χ with chloroform</td></tr>
+      <tr><td>reaction_id</td><td>Reaction type index (links to OMG_polymers)</td></tr>
+    </table>
+
+    <div class="note">All property columns are "Boltzmann_average" — computed as conformational Boltzmann-weighted averages from semi-empirical QM calculations (GFN2-xTB). This is a subset (batch 0) of the active learning campaign; additional batches exist in unextracted zip files.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 07 polyOne -->
+<!-- ============================================================ -->
+<div class="card" id="ds07">
+  <div class="card-header">
+    <span class="num">07</span>
+    <h2>polyOne — Large-Scale Polymer SMILES + Properties for Language Models</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Polymer language model training data · Parquet + text format</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>92,442,428</strong> train SMILES · <strong>10,270,270</strong> dev SMILES · <strong>196</strong> parquet files (~500K rows each)</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Massive polymer SMILES dataset with computed properties for language model pretraining</span></div>
+    <div class="tag-row">
+      <span class="tag tag-gen">LM Pretraining</span>
+      <span class="tag tag-struct">p-SMILES</span>
+      <span class="tag tag-thermal">Tg</span><span class="tag tag-thermal">Tm</span><span class="tag tag-thermal">Td</span><span class="tag tag-thermal">Cp</span>
+      <span class="tag tag-mech">YM</span><span class="tag tag-mech">TSb</span><span class="tag tag-mech">TSy</span>
+      <span class="tag tag-optical">Band Gap</span>
+      <span class="tag tag-elec">Dielectric</span>
+      <span class="tag tag-other">Gas Perm</span><span class="tag tag-other">Density</span><span class="tag tag-other">LOI</span>
+      <span class="tag tag-dataset">Parquet</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>generated_polymer_smiles_train.txt</code> — 92,442,428 lines (one SMILES per line, <code>[*]</code> wildcard notation)</li>
+      <li><code>generated_polymer_smiles_dev.txt</code> — 10,270,270 lines (same format)</li>
+      <li><code>polyOne_aa.parquet</code> through 196 parquet files — ~500,000 rows each × 38 cols</li>
+    </ul>
+
+    <span class="section-title">Parquet Schema (38 columns) — inspected from polyOne_aa.parquet</span>
+    <table>
+      <tr><th>Column</th><th>Type</th><th>Description</th></tr>
+      <tr><td>smiles</td><td>string</td><td>Polymer SMILES (p-SMILES with [*] wildcard)</td></tr>
+      <tr><td>Egc</td><td>float</td><td>Conduction band gap (eV)</td></tr>
+      <tr><td>Egb</td><td>float</td><td>Band gap (eV)</td></tr>
+      <tr><td>Eib</td><td>float</td><td>Ionic band gap (eV)</td></tr>
+      <tr><td>CED</td><td>float</td><td>Cohesive energy density</td></tr>
+      <tr><td>Ei</td><td>float</td><td>Ionization energy (eV)</td></tr>
+      <tr><td>Eea</td><td>float</td><td>Electron affinity (eV)</td></tr>
+      <tr><td>nc</td><td>float</td><td>Number of conduction electrons</td></tr>
+      <tr><td>ne</td><td>float</td><td>Number of valence electrons</td></tr>
+      <tr><td>epse_1.78</td><td>float</td><td>Electronic dielectric constant at λ=1.78 μm</td></tr>
+      <tr><td>epse_2.0</td><td>float</td><td>Electronic dielectric constant at λ=2.0 μm</td></tr>
+      <tr><td>epse_3.0</td><td>float</td><td>Electronic dielectric constant at λ=3.0 μm</td></tr>
+      <tr><td>epse_4.0</td><td>float</td><td>Electronic dielectric constant at λ=4.0 μm</td></tr>
+      <tr><td>epse_5.0</td><td>float</td><td>Electronic dielectric constant at λ=5.0 μm</td></tr>
+      <tr><td>epse_6.0</td><td>float</td><td>Electronic dielectric constant at λ=6.0 μm</td></tr>
+      <tr><td>epse_7.0</td><td>float</td><td>Electronic dielectric constant at λ=7.0 μm</td></tr>
+      <tr><td>epse_9.0</td><td>float</td><td>Electronic dielectric constant at λ=9.0 μm</td></tr>
+      <tr><td>epse_15.0</td><td>float</td><td>Electronic dielectric constant at λ=15.0 μm</td></tr>
+      <tr><td>epsc</td><td>float</td><td>Static dielectric constant</td></tr>
+      <tr><td>epsb</td><td>float</td><td>Bulk dielectric constant</td></tr>
+      <tr><td>TSb</td><td>float</td><td>Tensile strength at break (MPa)</td></tr>
+      <tr><td>TSy</td><td>float</td><td>Tensile strength at yield (MPa)</td></tr>
+      <tr><td>YM</td><td>float</td><td>Young's modulus (GPa)</td></tr>
+      <tr><td>permCH4</td><td>float</td><td>CH₄ gas permeability (Barrer)</td></tr>
+      <tr><td>permCO2</td><td>float</td><td>CO₂ gas permeability (Barrer)</td></tr>
+      <tr><td>permH2</td><td>float</td><td>H₂ gas permeability (Barrer)</td></tr>
+      <tr><td>permO2</td><td>float</td><td>O₂ gas permeability (Barrer)</td></tr>
+      <tr><td>permN2</td><td>float</td><td>N₂ gas permeability (Barrer)</td></tr>
+      <tr><td>permHe</td><td>float</td><td>He gas permeability (Barrer)</td></tr>
+      <tr><td>Eat</td><td>float</td><td>Atomization energy (eV)</td></tr>
+      <tr><td>rho</td><td>float</td><td>Density (g/cm³)</td></tr>
+      <tr><td>LOI</td><td>float</td><td>Limiting oxygen index (%)</td></tr>
+      <tr><td>Xc</td><td>float</td><td>Crystallinity fraction</td></tr>
+      <tr><td>Xe</td><td>float</td><td>Extent of crystallinity</td></tr>
+      <tr><td>Cp</td><td>float</td><td>Heat capacity (J/(mol·K))</td></tr>
+      <tr><td>Td</td><td>float</td><td>Decomposition temperature (℃)</td></tr>
+      <tr><td>Tg</td><td>float</td><td>Glass transition temperature (℃)</td></tr>
+      <tr><td>Tm</td><td>float</td><td>Melting temperature (℃)</td></tr>
+    </table>
+
+    <div class="note">This is one of the richest polymer property datasets, combining 37 computed property columns across thermal, mechanical, optical, electrical, and gas transport categories. The text files contain SMILES only (no properties); the parquet files contain SMILES + all 37 properties. Each of the 196 parquet files holds ~500K rows, for a total of ~98M polymer-property records.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 08 ToPoRg -->
+<!-- ============================================================ -->
+<div class="card" id="ds08">
+  <div class="card-header">
+    <span class="num">08</span>
+    <h2>ToPoRg — Topology–Radius of Gyration Relationship</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Topological graph representation of polymer chains</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>1,342</strong> topological graphs / polymers</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Adjacency matrices + graph-theoretic descriptors</span></div>
+    <div class="tag-row">
+      <span class="tag tag-struct">Topology</span>
+      <span class="tag tag-struct">Rg²</span>
+      <span class="tag tag-other">Graph Descriptors</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>ToPoRg_rg2.pickle</code> — numpy array shape (1342, 100, 100), float64 — adjacency matrices</li>
+      <li><code>ToPoRg_rg2_SMILES.csv</code> — 1,342 rows × 14 cols</li>
+    </ul>
+
+    <span class="section-title">CSV Columns (14)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>Smiles</td><td>Polymer SMILES</td></tr>
+      <tr><td>Rg2</td><td>Radius of gyration squared</td></tr>
+      <tr><td>Topology</td><td>Topology type/label</td></tr>
+      <tr><td>Number of nodes</td><td>Graph node count</td></tr>
+      <tr><td>Number of edges</td><td>Graph edge count</td></tr>
+      <tr><td>Algebraic connectivity</td><td>2nd-smallest Laplacian eigenvalue</td></tr>
+      <tr><td>Diameter</td><td>Graph diameter</td></tr>
+      <tr><td>Radius</td><td>Graph radius</td></tr>
+      <tr><td>Average degree</td><td>Mean node degree</td></tr>
+      <tr><td>Average neighbor degree</td><td>Mean neighbor degree</td></tr>
+      <tr><td>Density</td><td>Graph density</td></tr>
+      <tr><td>Degree centrality</td><td>Degree centrality measure</td></tr>
+      <tr><td>Betweenness centrality</td><td>Betweenness centrality</td></tr>
+      <tr><td>Degree assortativity</td><td>Degree correlation coefficient</td></tr>
+    </table>
+
+    <div class="note">The pickle file contains 1,342 adjacency matrices of size 100×100, representing topological graphs of polymer chain connectivity. Each graph maps to one row in the CSV with computed graph-theoretic descriptors and the associated Rg² value.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 09 PolySol -->
+<!-- ============================================================ -->
+<div class="card" id="ds09">
+  <div class="card-header">
+    <span class="num">09</span>
+    <h2>PolySol — Polymer Solubility Database & Prediction</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Sanchez-Lengeling et al. · GNN + RF models for solubility prediction</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>1,855</strong> polymer-solvent pairs · <strong>~5,000+</strong> small molecule solubility records</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Experimental polymer & small-molecule solubility data + pretrained models</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">GNN (5-fold CV) for polymer solubility · RF for small molecule solubility</span></div>
+    <div class="tag-row">
+      <span class="tag tag-solub">Solubility</span>
+      <span class="tag tag-solub">Solvent Characteristic</span>
+      <span class="tag tag-other">logS</span><span class="tag tag-other">ΔG_solv</span>
+      <span class="tag tag-gen">GNN</span><span class="tag tag-gen">RF</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>PolySol.zip → data/csvs/combined_solv_df_atactic_nr.csv</code> — 1,855 rows (polymer-solvent)</li>
+      <li><code>PolySol.zip → data/csvs/df_atactic_NOPE_nr_norad_nomol.csv</code> — Atactic homopolymer solubility</li>
+      <li><code>PolySol.zip → data/csvs/df_dicopoly_norad_nomol.csv</code> — Copolymer solubility</li>
+      <li><code>PolySol.zip → data/csvs/SmallMoleculeSolDB_220607_exp_solu_DB_v2.csv</code> — Small molecule solubility</li>
+      <li><code>PolySol.zip → fit_RF_model_smallmol.pkl</code> — Pretrained RF model (68 MB)</li>
+      <li><code>PolySol.zip → models/copoly_solub_gnn_v0/</code> — GNN models (5-fold CV h5 files)</li>
+    </ul>
+
+    <span class="section-title">Polymer-Solvent Data (combined_solv_df_atactic_nr.csv)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>polymer</td><td>Polymer name</td></tr>
+      <tr><td>guessed_monomer</td><td>Inferred monomer name</td></tr>
+      <tr><td>guessed_monomer_smiles</td><td>Inferred monomer SMILES</td></tr>
+      <tr><td>solvent</td><td>Solvent name</td></tr>
+      <tr><td>solvent_smiles</td><td>Solvent SMILES</td></tr>
+      <tr><td>references</td><td>Source references</td></tr>
+      <tr><td>section</td><td>Data section/source</td></tr>
+      <tr><td>polymer_comments</td><td>Additional polymer info</td></tr>
+      <tr><td>solv_comments</td><td>Solubility comments</td></tr>
+      <tr><td>solvent_characteristic</td><td>Solvent characteristic (good/poor/β etc.)</td></tr>
+    </table>
+
+    <span class="section-title">Small Molecule Solubility (SmallMoleculeSolDB)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>solute</td><td>Solute name</td></tr>
+      <tr><td>solvent</td><td>Solvent name</td></tr>
+      <tr><td>logS</td><td>Log solubility</td></tr>
+      <tr><td>DGsolv</td><td>Solvation free energy</td></tr>
+      <tr><td>Reference (DOI)</td><td>Source DOI</td></tr>
+      <tr><td>can_smiles_solute</td><td>Canonical SMILES of solute</td></tr>
+      <tr><td>can_smiles_solvent</td><td>Canonical SMILES of solvent</td></tr>
+      <tr><td>concat_smiles</td><td>Concatenated SMILES</td></tr>
+      <tr><td>is_chonps_halogens</td><td>Contains CHONPS/halogens flag</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 10 PolyOmics -->
+<!-- ============================================================ -->
+<div class="card" id="ds10">
+  <div class="card-header">
+    <span class="num">10</span>
+    <h2>PolyOmics — Multi-Class Polymer MD + QM Database</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">RadonPy-compatible extended database with multi-class polymers</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>181,406</strong> total polymer entries across 7 CSVs (largest: 95,335 general polymers)</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">MD simulation + QM calculation results (RadonPy schema, 258 columns)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">Tg</span><span class="tag tag-thermal">Cp</span><span class="tag tag-thermal">Cv</span>
+      <span class="tag tag-mech">Bulk Modulus</span>
+      <span class="tag tag-optical">Refractive Index</span><span class="tag tag-optical">Abbe Number</span>
+      <span class="tag tag-elec">Dielectric Const</span><span class="tag tag-elec">EFDP Permittivity</span>
+      <span class="tag tag-thermal">Thermal Conductivity</span>
+      <span class="tag tag-solub">χ Parameter</span><span class="tag tag-solub">Solubility Parameter</span>
+      <span class="tag tag-struct">Density</span><span class="tag tag-struct">Rg</span><span class="tag tag-struct">Self-Diffusion</span>
+      <span class="tag tag-other">QM</span><span class="tag tag-other">Polarizability (SOS)</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>PolyOmics/general_polymers_with_sp_abbe_dynamic-dielectric.csv</code> — 95,335 rows</li>
+      <li><code>PolyOmics/cellulose.csv</code> — 50,661 rows</li>
+      <li><code>PolyOmics/small_molecules.csv</code> — 28,159 rows</li>
+      <li><code>PolyOmics/PFAS.csv</code> — 5,810 rows</li>
+      <li><code>PolyOmics/corresponding_non_ladder_polymers.csv</code> — 1,050 rows</li>
+      <li><code>PolyOmics/ladder_polymers.csv</code> — 519 rows</li>
+      <li><code>PolyOmics/biodegradable_candidate_polyester.csv</code> — 372 rows</li>
+      <li><code>PolyOmics/chi_parameter/</code> — 19 CSV files (one per solvent, each 93,331 rows)</li>
+      <li><code>PolyOmics/MD_snapshot_JSON/</code> — 22 tar.gz files (~90 GB total)</li>
+    </ul>
+
+    <span class="section-title">Row Counts per Sub-Dataset</span>
+    <table>
+      <tr><th>Sub-Dataset</th><th>Rows</th><th>Columns</th><th>Description</th></tr>
+      <tr><td>general_polymers_with_sp_abbe_dynamic-dielectric</td><td>95,335</td><td>258</td><td>Main polymer set with solubility, Abbe number, dynamic dielectric</td></tr>
+      <tr><td>cellulose</td><td>50,661</td><td>258</td><td>Cellulose derivatives (with ds, position fields)</td></tr>
+      <tr><td>small_molecules</td><td>28,159</td><td>258</td><td>Small molecule references</td></tr>
+      <tr><td>PFAS</td><td>5,810</td><td>258</td><td>Per- and polyfluoroalkyl substances</td></tr>
+      <tr><td>corresponding_non_ladder</td><td>1,050</td><td>258</td><td>Non-ladder counterparts of ladder polymers</td></tr>
+      <tr><td>ladder_polymers</td><td>519</td><td>258</td><td>Ladder-type polymers</td></tr>
+      <tr><td>biodegradable_candidate_polyester</td><td>372</td><td>258</td><td>Biodegradable polyester candidates</td></tr>
+    </table>
+
+    <span class="section-title">Column Groups (258 total — RadonPy-extended schema)</span>
+    <table>
+      <tr><th>Group</th><th>Key Columns</th><th>~Count</th></tr>
+      <tr><td>Identification</td><td>UUID, monomer_ID, ter_ID_1/2, smiles_list, ter_1/ter_2, polymer_class</td><td>~10</td></tr>
+      <tr><td>Monomer QM</td><td>qm_total_energy, qm_homo/lumo, qm_dipole_*, qm_polarizability_*</td><td>~15</td></tr>
+      <tr><td>MD Input</td><td>temp, press, tacticity, DP, n_mol, input_*</td><td>~10</td></tr>
+      <tr><td>Density & Structure</td><td>density (+_*), Rg (+_*), r2 (+_*), self_diffusion (+_*)</td><td>~20</td></tr>
+      <tr><td>Thermal</td><td>Cp, Cv, tg (+ tg_thermal_expansion_*), volume_expansion, linear_expansion</td><td>~15</td></tr>
+      <tr><td>Mechanical</td><td>compressibility, bulk_modulus, isentropic_*</td><td>~5</td></tr>
+      <tr><td>Electrical</td><td>static_dielectric_const, dielectric_const_dc, efdp_permittivity_*</td><td>~10</td></tr>
+      <tr><td>Optical (SOS)</td><td>qm_polarizability_sos_* (486/589/656 nm), refractive_index_sos_*, abbe_number_sos</td><td>~15</td></tr>
+      <tr><td>Solubility</td><td>sp_ced, sp_total, sp_vdw, sp_ele (solubility parameter components)</td><td>~5</td></tr>
+      <tr><td>Classification</td><td>class_* (21 binary class columns)</td><td>~21</td></tr>
+      <tr><td>Force Field</td><td>forcefield</td><td>1</td></tr>
+      <tr><td>Cellulose-specific</td><td>cellulose_position, cellulose_ds</td><td>2</td></tr>
+      <tr><td>Other / Stats</td><td>Remaining _min/_max/_std/_count columns</td><td>~129</td></tr>
+    </table>
+
+    <span class="section-title">χ Parameter Files (19 solvents)</span>
+    <table>
+      <tr><th>Columns per file</th><th>Description</th></tr>
+      <tr><td>Mean</td><td>Mean Flory-Huggins χ parameter</td></tr>
+      <tr><td>Std</td><td>Standard deviation</td></tr>
+      <tr><td>Median</td><td>Median χ</td></tr>
+      <tr><td>Max</td><td>Maximum χ</td></tr>
+      <tr><td>Min</td><td>Minimum χ</td></tr>
+      <tr><td>smiles</td><td>Polymer SMILES</td></tr>
+      <tr><td>monomer_ID</td><td>Monomer identifier</td></tr>
+    </table>
+
+    <div class="note">PolyOmics uses the same RadonPy schema (258 cols) as 01_RadonPy (157 cols) but significantly extended. Key additions over RadonPy PI1070: glass transition temperature (tg), solubility parameter components (sp_ced/total/vdw/ele), SOS polarizability at 3 wavelengths → refractive index & Abbe number, EFDP dielectric permittivity, 21 polymer class labels, cellulose-specific fields. The MD_snapshot_JSON/ directory (~90 GB) contains raw MD trajectory snapshots.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 11 Crystal16 -->
+<!-- ============================================================ -->
+<div class="card" id="ds11">
+  <div class="card-header">
+    <span class="num">11</span>
+    <h2>Crystal16 — Polymer Solubility (Cloud Point Temperatures)</h2>
+    <span class="status status-blocked">Blocked</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value"><a href="https://figshare.com/articles/dataset/Machine_Learning_Models_for_Predicting_Polymer_Solubility_in_Solvents_across_Concentrations_and_Temperatures/28017340">Figshare</a> · Brettmann group</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>21</strong> linear polymers · <strong>61</strong> solvents · <strong>97</strong> polymer-solvent combos · <strong>6,524</strong> cloud point temps</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Experimental Crystal16 turbidity/transmittance measurements</span></div>
+    <div class="tag-row">
+      <span class="tag tag-solub">Cloud Point Temp</span>
+      <span class="tag tag-solub">Solubility</span>
+      <span class="tag tag-thermal">Phase Behavior</span>
+    </div>
+
+    <span class="section-title">Expected Properties (from README)</span>
+    <table>
+      <tr><th>Property</th><th>Description</th></tr>
+      <tr><td>Cloud point temperature</td><td>Temperature at which solution becomes turbid (onset of phase separation)</td></tr>
+      <tr><td>Turbidity / Transmittance curves</td><td>Full temperature–transmittance profiles</td></tr>
+      <tr><td>Concentration</td><td>Polymer concentration in solvent</td></tr>
+      <tr><td>Polymer-solvent pair</td><td>Identity of polymer and solvent</td></tr>
+    </table>
+
+    <div class="warn">Download from Figshare was blocked (403 Forbidden / network proxy issue). Only the README_dataset.md is available locally. The dataset must be downloaded manually via browser.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 12 PPPDB -->
+<!-- ============================================================ -->
+<div class="card" id="ds12">
+  <div class="card-header">
+    <span class="num">12</span>
+    <h2>PPPDB — Polymer Phase Prediction Database</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Polymer phase behavior & chi parameter database</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>263</strong> χ parameter records · <strong>212</strong> Tg records</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Experimental Flory-Huggins χ parameters and glass transition temperatures</span></div>
+    <div class="tag-row">
+      <span class="tag tag-solub">χ Parameter</span>
+      <span class="tag tag-thermal">Tg</span>
+      <span class="tag tag-thermal">Phase Behavior</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>chi_parameters.csv</code> — 263 rows</li>
+      <li><code>tg_data.csv</code> — 212 rows</li>
+    </ul>
+
+    <span class="section-title">χ Parameters (chi_parameters.csv)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>Info</td><td>Additional information / notes</td></tr>
+      <tr><td>Compound 1</td><td>First component (polymer or solvent)</td></tr>
+      <tr><td>Compound 2</td><td>Second component</td></tr>
+      <tr><td>χ</td><td>Flory-Huggins interaction parameter</td></tr>
+      <tr><td>χN</td><td>χ × degree of polymerization</td></tr>
+      <tr><td>Measured at T (K)</td><td>Measurement temperature</td></tr>
+      <tr><td>Reference</td><td>Source publication</td></tr>
+    </table>
+
+    <span class="section-title">Tg Data (tg_data.csv)</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>Polymer</td><td>Polymer name</td></tr>
+      <tr><td>Tg (K)</td><td>Glass transition temperature in Kelvin</td></tr>
+      <tr><td>Reference</td><td>Source publication</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 13 PolyID -->
+<!-- ============================================================ -->
+<div class="card" id="ds13">
+  <div class="card-header">
+    <span class="num">13</span>
+    <h2>PolyID — GNN Polymer Identification & Property Prediction</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value"><a href="https://github.com/RadonPy/PolyID">GitHub</a> · GNN-based polymer property prediction</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>229</strong> experimental polymer entries · <strong>1,823</strong> mordred descriptor catalog entries</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Experimental property data + GNN model + molecular descriptors</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">PolyID GNN (graph neural network for polymer property prediction)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">Tg</span><span class="tag tag-thermal">Tm</span>
+      <span class="tag tag-struct">SMILES</span>
+      <span class="tag tag-other">Mordred Descriptors</span>
+      <span class="tag tag-gen">GNN</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>github_repo/data/mordred_fp_descripts.csv</code> — 1,823 rows × 5 cols (descriptor catalog)</li>
+      <li><code>github_repo/data/stereopolymer_input_nopush.csv</code> — 229 rows × 11 cols (experimental data)</li>
+      <li><code>github_repo/examples/</code> — 6 Jupyter notebooks</li>
+      <li><code>github_repo/polyid/</code> — Python package (GNN implementation)</li>
+    </ul>
+
+    <span class="section-title">Experimental Data (stereopolymer_input_nopush.csv) — 11 Columns</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>smiles_monomer</td><td>Monomer SMILES</td></tr>
+      <tr><td>pm</td><td>Tacticity / persistence metric</td></tr>
+      <tr><td>polymer_name</td><td>Polymer name</td></tr>
+      <tr><td>Tg</td><td>Glass transition temperature</td></tr>
+      <tr><td>Tm</td><td>Melting temperature</td></tr>
+      <tr><td>Tm_units</td><td>Unit of Tm measurement</td></tr>
+      <tr><td>Tg_units</td><td>Unit of Tg measurement</td></tr>
+      <tr><td>monomers</td><td>Monomer identification</td></tr>
+      <tr><td>distribution</td><td>Tacticity distribution (atactic/isotactic/syndiotactic)</td></tr>
+      <tr><td>replicate_structure</td><td>Replicate structure info</td></tr>
+      <tr><td>smiles_polymer</td><td>Polymer SMILES (p-SMILES)</td></tr>
+    </table>
+
+    <span class="section-title">Mordred Descriptor Catalog (mordred_fp_descripts.csv) — 5 Columns</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>module</td><td>Descriptor module category</td></tr>
+      <tr><td>name</td><td>Descriptor name</td></tr>
+      <tr><td>constructor</td><td>Constructor / calculation method</td></tr>
+      <tr><td>dimention</td><td>Descriptor dimensionality (0D/1D/2D/3D)</td></tr>
+      <tr><td>description</td><td>Descriptor description</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 14 Polymer-Scholar -->
+<!-- ============================================================ -->
+<div class="card" id="ds14">
+  <div class="card-header">
+    <span class="num">14</span>
+    <h2>Polymer-Scholar — NLP-Extracted Property Records</h2>
+    <span class="status status-blocked">Blocked</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value"><a href="https://polymerscholar.org/">polymerscholar.org</a> · UMass Lowell et al.</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value">~<strong>130,000</strong> abstracts · ~<strong>300,000</strong> material property records</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">NLP-extracted property records from polymer science literature</span></div>
+    <div class="tag-row">
+      <span class="tag tag-other">NLP Extraction</span>
+      <span class="tag tag-other">Literature Mining</span>
+    </div>
+
+    <span class="section-title">Description</span>
+    <p style="font-size:0.88rem; margin:0.4rem 0;">Polymer-Scholar uses natural language processing to automatically extract material property records from polymer science literature abstracts. It provides a searchable web interface for querying extracted properties, linking them back to source publications.</p>
+
+    <span class="section-title">Expected Properties</span>
+    <table>
+      <tr><th>Category</th><th>Details</th></tr>
+      <tr><td>Various polymer properties</td><td>Extracted from ~130K abstracts; property types depend on what was reported in source papers</td></tr>
+    </table>
+
+    <div class="warn">This is a web-only resource. No bulk download is available. Only the README_dataset.md (4 KB) is stored locally. Access requires the web portal at <a href="https://polymerscholar.org/">polymerscholar.org</a>.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 15 TROPIC -->
+<!-- ============================================================ -->
+<div class="card" id="ds15">
+  <div class="card-header">
+    <span class="num">15</span>
+    <h2>TROPIC — Thermodynamics of Ring-Opening Polymerization</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value"><a href="https://polytropic.org">polytropic.org</a> · ROP thermodynamics database</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>184</strong> monomers · <strong>383</strong> reactions</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Experimental thermodynamic data for ring-opening polymerization</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">ΔH</span><span class="tag tag-thermal">ΔS</span><span class="tag tag-thermal">ΔG</span>
+      <span class="tag tag-thermal">Ceiling Temp</span>
+      <span class="tag tag-struct">Monomer</span><span class="tag tag-struct">Product</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>api_reactions_all.json</code> — 383 reaction entries (nested JSON)</li>
+      <li><code>api_monomers_extracted.json</code> — 184 monomer entries</li>
+      <li><code>reactions_flat.csv</code> — 383 rows × 23 cols (flattened reaction data)</li>
+    </ul>
+
+    <span class="section-title">Reaction Data (reactions_flat.csv) — 23 Columns</span>
+    <table>
+      <tr><th>Column</th><th>Description</th></tr>
+      <tr><td>reaction_id</td><td>Unique reaction identifier</td></tr>
+      <tr><td>type</td><td>ROP type</td></tr>
+      <tr><td>monomer_id</td><td>Monomer identifier</td></tr>
+      <tr><td>monomer_smiles</td><td>Monomer SMILES</td></tr>
+      <tr><td>monomer_inchi</td><td>Monomer InChI</td></tr>
+      <tr><td>monomer_molecular_weight</td><td>Monomer molecular weight</td></tr>
+      <tr><td>monomer_functional_group</td><td>Functional group classification</td></tr>
+      <tr><td>monomer_iupac_name</td><td>IUPAC name</td></tr>
+      <tr><td>monomer_ring_size</td><td>Ring size of cyclic monomer</td></tr>
+      <tr><td>product_smiles</td><td>Polymer product SMILES</td></tr>
+      <tr><td>is_experimental</td><td>Experimental vs computational flag</td></tr>
+      <tr><td>temperature</td><td>Reaction temperature</td></tr>
+      <tr><td>medium</td><td>Reaction medium</td></tr>
+      <tr><td>solvent</td><td>Solvent used</td></tr>
+      <tr><td>method</td><td>Measurement method</td></tr>
+      <tr><td>delta_h</td><td>Enthalpy of polymerization (ΔH)</td></tr>
+      <tr><td>delta_s</td><td>Entropy of polymerization (ΔS)</td></tr>
+      <tr><td>delta_h_std</td><td>Standard deviation of ΔH</td></tr>
+      <tr><td>delta_s_std</td><td>Standard deviation of ΔS</td></tr>
+      <tr><td>delta_g</td><td>Gibbs free energy (ΔG)</td></tr>
+      <tr><td>ceiling_temperature</td><td>Ceiling temperature (Tc)</td></tr>
+      <tr><td>year</td><td>Publication year</td></tr>
+      <tr><td>doi</td><td>Source DOI</td></tr>
+      <tr><td>formatted_reference</td><td>Formatted citation string</td></tr>
+    </table>
+
+    <span class="section-title">Monomer Data (api_monomers_extracted.json) — Key Fields</span>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td>monomer_id</td><td>Unique monomer identifier</td></tr>
+      <tr><td>smiles</td><td>SMILES string</td></tr>
+      <tr><td>inchi</td><td>InChI identifier</td></tr>
+      <tr><td>molecular_weight</td><td>Molecular weight</td></tr>
+      <tr><td>functional_group</td><td>Functional group category</td></tr>
+      <tr><td>iupac_name</td><td>IUPAC name</td></tr>
+      <tr><td>pubchem_cid</td><td>PubChem compound ID</td></tr>
+      <tr><td>ring_size</td><td>Ring size</td></tr>
+      <tr><td>xyz</td><td>3D coordinates (XYZ format)</td></tr>
+      <tr><td>svg</td><td>2D structure (SVG)</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 16 NanoMine -->
+<!-- ============================================================ -->
+<div class="card" id="ds16">
+  <div class="card-header">
+    <span class="num">16</span>
+    <h2>NanoMine / MaterialsMine — Polymer Nanocomposite Database</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Wang et al., <em>JOM</em> 71, 3426–3434 (2019) · <a href="https://nanomine.org">nanomine.org</a> / <a href="https://materialsmine.org">materialsmine.org</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>7,279</strong> XML catalogs · <strong>6,271</strong> content JSON files (full XML data)</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Polymer nanocomposite property data (XML schema)</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">None locally (web portal provides visualization)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-mech">Mechanical</span>
+      <span class="tag tag-elec">Electrical</span>
+      <span class="tag tag-other">Rheological</span>
+      <span class="tag tag-struct">Microstructure</span>
+      <span class="tag tag-struct">Filler</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>xml_data/all_xml_catalogs.json</code> — 7,279 entries (id, title, status, isNewCuration, sequence, user)</li>
+      <li><code>xml_data/content/</code> — 6,271 JSON files with full XML data</li>
+      <li><code>github_repo/</code> — NanoMine source code, XML schema (XSD), data conversion tools (~60 MB)</li>
+    </ul>
+
+    <span class="section-title">XML Data Schema (from JSON content files)</span>
+    <table>
+      <tr><th>Section</th><th>Contents</th></tr>
+      <tr><td>DATA_SOURCE</td><td>Citation, publication info</td></tr>
+      <tr><td>MATERIALS / Matrix</td><td>Matrix polymer identity, properties</td></tr>
+      <tr><td>MATERIALS / Filler</td><td>Filler type, loading, dimensions, surface treatment</td></tr>
+      <tr><td>PROCESSING</td><td>Processing method, conditions</td></tr>
+      <tr><td>CHARACTERIZATION</td><td>Characterization methods used</td></tr>
+      <tr><td>PROPERTIES / Electrical</td><td>Volume resistivity, permittivity, conductivity</td></tr>
+      <tr><td>PROPERTIES / Rheological</td><td>Dynamic viscosity, storage/loss modulus</td></tr>
+      <tr><td>MICROSTRUCTURE</td><td>Dispersion state, morphology</td></tr>
+    </table>
+
+    <div class="note">The XML schema is defined in <code>github_repo/nmstatic/xmlconv/PNC_schema_081218.xsd</code>. The data.tsv in the repo is a sample placeholder (contains city temperature data, not polymer data). Real data is accessible through the web interface at materialsmine.org after registration.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 17 Polymer-MD-Database -->
+<!-- ============================================================ -->
+<div class="card" id="ds17">
+  <div class="card-header">
+    <span class="num">17</span>
+    <h2>Polymer-MD-Database — PolyDatabase</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value"><a href="https://polydatabase.com/">polydatabase.com</a> · Django-based searchable MD database</span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>549</strong> polymer entries from <strong>118</strong> research papers</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Scraped polymer MD simulation metadata from published papers</span></div>
+    <div class="tag-row">
+      <span class="tag tag-other">MD Metadata</span>
+      <span class="tag tag-struct">Force Field</span>
+      <span class="tag tag-thermal">Temperature</span>
+      <span class="tag tag-struct">Density</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>all_polymers.json</code> / <code>all_polymers.csv</code> — 549 polymer entries</li>
+      <li><code>all_papers.json</code> / <code>all_papers.csv</code> — 118 paper entries</li>
+      <li><code>all_dois.txt</code> — 118 DOIs</li>
+      <li><code>doi_pages/</code> — HTML of each DOI detail page</li>
+    </ul>
+
+    <span class="section-title">Polymer Entry Fields</span>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td>doi</td><td>Source publication DOI</td></tr>
+      <tr><td>name</td><td>Polymer name</td></tr>
+      <tr><td>col_1 – col_8</td><td>Properties from detail page (polymer_type, category, structure_type, force_field, temperature, density, etc.)</td></tr>
+    </table>
+
+    <span class="section-title">Paper Entry Fields</span>
+    <table>
+      <tr><th>Field</th><th>Description</th></tr>
+      <tr><td>doi</td><td>Paper DOI</td></tr>
+      <tr><td>polymer_count</td><td>Number of polymer studies in the paper</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 18 HTP-MD -->
+<!-- ============================================================ -->
+<div class="card" id="ds18">
+  <div class="card-header">
+    <span class="num">18</span>
+    <h2>HTP-MD — High Throughput Polymer MD Simulations</h2>
+    <span class="status status-blocked">Blocked</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Xie et al., <em>APL Mach. Learn.</em> 1(4): 046108 (2023) · <a href="https://www.htpmd.matr.io/">htpmd.matr.io</a> / <a href="https://data.matr.io/htp/">data.matr.io/htp</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>5,962</strong> polymer-salt systems · ~<strong>5.7 TB</strong> total data</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Raw MD trajectories (LAMMPS) + extracted properties</span></div>
+    <div class="tag-row">
+      <span class="tag tag-elec">Ionic Conductivity</span>
+      <span class="tag tag-struct">Diffusion</span>
+      <span class="tag tag-thermal">Tg</span>
+      <span class="tag tag-other">ML Predictions</span>
+    </div>
+
+    <span class="section-title">Available Properties (from README)</span>
+    <table>
+      <tr><th>Property</th><th>Description</th></tr>
+      <tr><td>Raw MD trajectories</td><td>LAMMPS format trajectory files</td></tr>
+      <tr><td>Ionic conductivity</td><td>Li-ion transport in polymer electrolytes</td></tr>
+      <tr><td>Diffusion coefficients</td><td>Li⁺ and TFSI⁻ diffusion</td></tr>
+      <tr><td>Glass transition temperature</td><td>Tg from density vs. temperature</td></tr>
+      <tr><td>ML-predicted properties</td><td>Properties from ML models trained on MD data</td></tr>
+    </table>
+
+    <div class="warn">Requires AWS Cognito authentication (registration at htpmd.matr.io). Only 12 KB of HTML landing pages are stored locally. The full ~5.7 TB dataset must be accessed after registration via the data portal.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 19 OPoly26 -->
+<!-- ============================================================ -->
+<div class="card" id="ds19">
+  <div class="card-header">
+    <span class="num">19</span>
+    <h2>OPoly26 — ML Interatomic Potential Training Data</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Bishi et al., <em>Scientific Data</em> 11, 1167 (2024) · <a href="https://huggingface.co/datasets/colabfit/OPoly26-train">HuggingFace</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>6,104,876</strong> configurations · <strong>~1.125B</strong> atomic sites · <strong>25</strong> elements · ~<strong>38 GB</strong> train + <strong>1.2 GB</strong> val</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">DFT-calculated atomic configurations for ML interatomic potentials (ColabFit Exchange format)</span></div>
+    <div class="meta-row"><span class="meta-label">Model</span><span class="meta-value">Intended for training ML-IAPs (e.g., NequIP, MACE, Allegro)</span></div>
+    <div class="meta-row"><span class="meta-label">DFT Method</span><span class="meta-value">B97M-V/def2-SVP with ORCA</span></div>
+    <div class="tag-row">
+      <span class="tag tag-other">DFT</span>
+      <span class="tag tag-other">Energies</span>
+      <span class="tag tag-other">Forces</span>
+      <span class="tag tag-other">Stress</span>
+      <span class="tag tag-other">Band Gap</span>
+      <span class="tag tag-struct">Atomic Positions</span>
+      <span class="tag tag-dataset">Parquet</span>
+      <span class="tag tag-gen">ML-IAP</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>OPoly26-train/ds.parquet</code> — Dataset metadata (1 row × 33 cols)</li>
+      <li><code>OPoly26-train/co/co_0.parquet</code> through <code>co_15.parquet</code> — Configuration data (16 files, ~38 GB, 381,229 rows each × 40 cols)</li>
+      <li><code>OPoly26-val/ds.parquet</code> — Validation metadata (1 row × 33 cols)</li>
+      <li><code>OPoly26-val/co/co_0.parquet</code> — Validation configurations (~1.2 GB, 210,325 rows × 40 cols)</li>
+      <li><code>README.md</code> — Original HuggingFace dataset README</li>
+    </ul>
+
+    <span class="section-title">ds.parquet Schema (33 columns — dataset-level metadata)</span>
+    <table>
+      <tr><th>Column</th><th>Type</th><th>Description</th></tr>
+      <tr><td>id</td><td>string</td><td>Dataset identifier</td></tr>
+      <tr><td>hash</td><td>string</td><td>Content hash</td></tr>
+      <tr><td>name</td><td>string</td><td>Dataset name</td></tr>
+      <tr><td>last_modified</td><td>timestamp</td><td>Last modification time</td></tr>
+      <tr><td>nconfigurations</td><td>int64</td><td>6,104,876 (train) / 210,325 (val)</td></tr>
+      <tr><td>nproperty_objects</td><td>int64</td><td>6,108,131 (train)</td></tr>
+      <tr><td>nsites</td><td>int64</td><td>~1.125 billion atomic sites</td></tr>
+      <tr><td>nelements</td><td>int64</td><td>25 unique elements</td></tr>
+      <tr><td>elements</td><td>list[string]</td><td>Element symbols present</td></tr>
+      <tr><td>total_elements_ratios</td><td>struct</td><td>Overall element composition ratios</td></tr>
+      <tr><td>nperiodic_dimensions</td><td>int64</td><td>Periodic boundary dimensionality</td></tr>
+      <tr><td>dimension_types</td><td>list[int]</td><td>Periodic/non-periodic flags</td></tr>
+      <tr><td>energy_count / _mean / _variance</td><td>int64 / float / float</td><td>Energy statistics</td></tr>
+      <tr><td>atomic_forces_count</td><td>int64</td><td>Number of force entries</td></tr>
+      <tr><td>cauchy_stress_count</td><td>int64</td><td>Number of stress entries</td></tr>
+      <tr><td>electronic_band_gap_count</td><td>int64</td><td>Number of band gap entries</td></tr>
+      <tr><td>authors</td><td>string</td><td>Dataset authors</td></tr>
+      <tr><td>description</td><td>string</td><td>Dataset description</td></tr>
+      <tr><td>doi</td><td>string</td><td>Publication DOI</td></tr>
+      <tr><td>methods</td><td>string</td><td>DFT B97M-V/def2-SVP with ORCA</td></tr>
+      <tr><td>software</td><td>string</td><td>ORCA</td></tr>
+    </table>
+
+    <span class="section-title">co/*.parquet Schema (40 columns — per-configuration data)</span>
+    <table>
+      <tr><th>Column</th><th>Type</th><th>Description</th></tr>
+      <tr><td>property_id / property_hash</td><td>string</td><td>Property entry identifiers</td></tr>
+      <tr><td>last_modified</td><td>timestamp</td><td>Last modification time</td></tr>
+      <tr><td>dataset_id</td><td>string</td><td>Link to ds.parquet</td></tr>
+      <tr><td>multiplicity</td><td>int64</td><td>Spin multiplicity</td></tr>
+      <tr><td>software / method</td><td>string</td><td>ORCA / B97M-V/def2-SVP</td></tr>
+      <tr><td>energy</td><td>float64</td><td>DFT total energy</td></tr>
+      <tr><td>atomic_forces</td><td>list[list[double]]</td><td>Per-atom force vectors (3N)</td></tr>
+      <tr><td>cauchy_stress</td><td>list[list[double]]</td><td>Stress tensor (3×3)</td></tr>
+      <tr><td>cauchy_stress_volume_normalized</td><td>list[list[double]]</td><td>Volume-normalized stress</td></tr>
+      <tr><td>electronic_band_gap</td><td>float64</td><td>Electronic band gap energy</td></tr>
+      <tr><td>electronic_band_gap_type</td><td>string</td><td>Band gap type (direct/indirect)</td></tr>
+      <tr><td>formation_energy</td><td>float64</td><td>Formation energy per atom</td></tr>
+      <tr><td>adsorption_energy</td><td>float64</td><td>Adsorption energy</td></tr>
+      <tr><td>atomization_energy</td><td>float64</td><td>Atomization energy</td></tr>
+      <tr><td>max_force_norm / mean_force_norm</td><td>float64</td><td>Force convergence metrics</td></tr>
+      <tr><td>energy_above_hull</td><td>float64</td><td>Thermodynamic stability</td></tr>
+      <tr><td>configuration_id / configuration_hash</td><td>string</td><td>Configuration identifiers</td></tr>
+      <tr><td>structure_hash</td><td>string</td><td>Structure fingerprint</td></tr>
+      <tr><td>cell</td><td>list[list[double]]</td><td>Lattice vectors (3×3 Å)</td></tr>
+      <tr><td>positions</td><td>list[list[double]]</td><td>Atomic positions (N×3 Å)</td></tr>
+      <tr><td>pbc</td><td>list[bool]</td><td>Periodic boundary conditions</td></tr>
+      <tr><td>chemical_formula_hill / reduced / anonymous</td><td>string</td><td>Chemical formula variants</td></tr>
+      <tr><td>elements / elements_ratios</td><td>list / struct</td><td>Element composition</td></tr>
+      <tr><td>atomic_numbers</td><td>list[int]</td><td>Atomic numbers per site</td></tr>
+      <tr><td>nsites / nelements</td><td>int64</td><td>Structure statistics</td></tr>
+      <tr><td>nperiodic_dimensions / dimension_types</td><td>int64 / list[int]</td><td>Periodicity info</td></tr>
+      <tr><td>names / labels / metadata</td><td>string / list / struct</td><td>Configuration annotations</td></tr>
+      <tr><td>has_forces / has_stress</td><td>bool</td><td>Whether forces/stress present</td></tr>
+      <tr><td>element_filter</td><td>bool</td><td>Element filter flag</td></tr>
+    </table>
+
+    <div class="note">No root-level duplicate files exist — the root directory contains only train/, val/, README files, and .cache/.gitattributes. The earlier claim of ~23 GB recoverable from root-level duplicates was incorrect.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 20 OpenPoly -->
+<!-- ============================================================ -->
+<div class="card" id="ds20">
+  <div class="card-header">
+    <span class="num">20</span>
+    <h2>OpenPoly — Curated Multi-property Polymer Database</h2>
+    <span class="status status-complete">Complete</span>
+  </div>
+  <div class="card-body">
+    <div class="meta-row"><span class="meta-label">Source</span><span class="meta-value">Wang et al., <em>Chinese Journal of Polymer Science</em> 43, 1749–1760 (2025) · <a href="https://cleanenergymaterials.cn/polymer/polymer_database/experiment_polymer_database">Database</a> · <a href="https://github.com/WangGroupFDU/Openpoly_benchmark">Benchmark code</a></span></div>
+    <div class="meta-row"><span class="meta-label">Scale</span><span class="meta-value"><strong>13,140</strong> experimental records (756 unique polymer names) · <strong>10,519</strong> calculated monomers · <strong>1,000</strong> calculated polymers · <strong>213,581</strong> ML-predicted polymers</span></div>
+    <div class="meta-row"><span class="meta-label">Data type</span><span class="meta-value">Literature-curated experimental properties + DFT calculations + large-scale ML predictions</span></div>
+    <div class="meta-row"><span class="meta-label">License</span><span class="meta-value">CC BY 4.0 (stated in the publication)</span></div>
+    <div class="tag-row">
+      <span class="tag tag-thermal">Tg / Tm / Td</span>
+      <span class="tag tag-mech">Mechanical</span>
+      <span class="tag tag-elec">Dielectric</span>
+      <span class="tag tag-optical">Band Gap</span>
+      <span class="tag tag-other">Gas Transport</span>
+      <span class="tag tag-other">DFT / Redox</span>
+      <span class="tag tag-struct">PSMILES</span>
+      <span class="tag tag-gen">ML Predictions</span>
+    </div>
+
+    <span class="section-title">Key Files</span>
+    <ul class="file-list">
+      <li><code>experiment_polymer_data.xlsx</code> — 13,140 rows × 54 columns: identifiers, PSMILES, 50 experimental property fields, and references</li>
+      <li><code>calculated_monomer_data.xlsx</code> — 10,519 rows × 45 columns: monomer structures, redox/electronic/thermochemical properties, and seven solvent free energies</li>
+      <li><code>calculated_polymer_data.xlsx</code> — 1,000 rows × 23 columns: reactants, reaction type, PSMILES/SMILES, and DFT-derived polymer properties</li>
+      <li><code>ml_polymer_data.csv</code> — 213,581 rows × 10 columns: reactants, generated polymer SMILES, reaction class, and five predicted properties</li>
+      <li><code>Paper/</code> — publication PDF and extracted Markdown/JSON supporting files</li>
+    </ul>
+
+    <span class="section-title">Data Tables</span>
+    <table>
+      <tr><th>Table</th><th>Structures</th><th>Property Coverage</th><th>Provenance</th></tr>
+      <tr><td>Experimental polymers</td><td>PSMILES; 756 unique names</td><td>Thermal, mechanical, dielectric, optical, permeability/diffusivity/solubility, surface and water-response properties</td><td>7,435 distinct reference strings</td></tr>
+      <tr><td>Calculated monomers</td><td>SMILES; monomer reaction class</td><td>HOMO/LUMO, gap, dipole, redox potentials, IP/EA, conceptual-DFT descriptors, thermochemistry, solvation free energies</td><td>ORCA; B3LYP geometry/frequency + ωB97M-V energy</td></tr>
+      <tr><td>Calculated polymers</td><td>Two reactants + PSMILES + capped SMILES</td><td>Energy, polarizability, HOMO/LUMO, gap, dipole, Gibbs energy, enthalpy and entropy</td><td>ORCA; B3LYP geometry/frequency + ωB97M-V energy</td></tr>
+      <tr><td>ML polymer library</td><td>Two reactants + polymer SMILES</td><td>Predicted Tg, Tm, tensile strength, Young's modulus and total dielectric constant</td><td>213,581 generated structures</td></tr>
+    </table>
+
+    <span class="section-title">Publication Context</span>
+    <p class="file-list">The paper describes a manually curated benchmark of <strong>3,985 unique polymer–property pairs across 26 experimental properties</strong>, built from roughly 284,902 raw records and standardized homopolymer repeat units. It benchmarks four encodings and eight models (XGBoost, MLP, GCN, GAT, PolyBERT, UniMol2, SphereNet and TabPFN). The archived experimental spreadsheet is a broader export with 13,140 rows and 50 property columns, so the archive preserves both the distributed files and the publication's benchmark figures.</p>
+
+    <div class="note">Experimental coverage is sparse—most rows populate only a subset of the 50 property fields. Structures use wildcard attachment points in PSMILES. The dataset and benchmark are especially useful for multi-property learning, low-data evaluation, and screening polymers for dielectric and membrane applications.</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- CROSS-DATASET COMPARISON -->
+<!-- ============================================================ -->
+<div class="card" id="comparison">
+  <div class="card-header">
+    <span class="num">⚖</span>
+    <h2>Cross-Dataset Comparison</h2>
+  </div>
+  <div class="card-body">
+    <span class="section-title">Scale & Coverage</span>
+    <table>
+      <tr><th>#</th><th>Dataset</th><th>Entries</th><th>Columns</th><th>Properties</th><th>Model</th><th>Data Origin</th></tr>
+      <tr><td>01</td><td>RadonPy</td><td>1,077</td><td>157</td><td>15+ physical</td><td>MD pipeline</td><td>Simulation (AA-MD)</td></tr>
+      <tr><td>02</td><td>PI1M</td><td>995,799</td><td>1–2</td><td>SA Score only</td><td>RNN gen.</td><td>Virtual library</td></tr>
+      <tr><td>03</td><td>SMiPoly</td><td>574,837</td><td>4–5</td><td>Class label</td><td>Rule-based</td><td>Virtual library</td></tr>
+      <tr><td>04</td><td>PolyUniverse</td><td>51,787 mono</td><td>1 + 12 pkl</td><td>7 predicted (DNN+RF)</td><td>DNN ensemble + RF</td><td>Virtual + prediction</td></tr>
+      <tr><td>05</td><td>OMG</td><td>77K mono / 12.9M poly</td><td>18 / 4</td><td>SC Score</td><td>molecule_chef GNN</td><td>Virtual library</td></tr>
+      <tr><td>06</td><td>OMG-PhysProps</td><td>12,680</td><td>27</td><td>20+ QM/3D</td><td>Chemprop D-MPNN</td><td>Semi-empirical QM</td></tr>
+      <tr><td>07</td><td>polyOne</td><td>92.4M train</td><td>38</td><td>37+ physical/optical</td><td>LM pretrain</td><td>Virtual + prediction</td></tr>
+      <tr><td>08</td><td>ToPoRg</td><td>1,342</td><td>14 + matrices</td><td>Rg² + graph</td><td>—</td><td>Topological</td></tr>
+      <tr><td>09</td><td>PolySol</td><td>1,855 + 5K+</td><td>10</td><td>Solubility</td><td>GNN + RF</td><td>Experimental</td></tr>
+      <tr><td>10</td><td>PolyOmics</td><td>181,406</td><td>258</td><td>25+ physical</td><td>MD pipeline</td><td>Simulation (AA-MD)</td></tr>
+      <tr><td>11</td><td>Crystal16</td><td>6,524</td><td>—</td><td>Cloud point</td><td>—</td><td>Experimental</td></tr>
+      <tr><td>12</td><td>PPPDB</td><td>263 + 212</td><td>5–7</td><td>χ, Tg</td><td>—</td><td>Experimental</td></tr>
+      <tr><td>13</td><td>PolyID</td><td>229</td><td>11 + 5</td><td>Tg, Tm</td><td>GNN</td><td>Experimental</td></tr>
+      <tr><td>14</td><td>Polymer-Scholar</td><td>~300K records</td><td>—</td><td>Various</td><td>NLP pipeline</td><td>Literature extraction</td></tr>
+      <tr><td>15</td><td>TROPIC</td><td>383 rxns</td><td>23</td><td>ΔH, ΔS, ΔG, Tc</td><td>—</td><td>Experimental</td></tr>
+      <tr><td>16</td><td>NanoMine</td><td>6,271</td><td>XML schema</td><td>Mech/Elec/Rheo</td><td>—</td><td>Experimental</td></tr>
+      <tr><td>17</td><td>PolyDatabase</td><td>549</td><td>8+</td><td>MD metadata</td><td>—</td><td>Literature scraping</td></tr>
+      <tr><td>18</td><td>HTP-MD</td><td>5,962</td><td>—</td><td>Cond/Tg/Diff</td><td>ML models</td><td>Simulation (AA-MD)</td></tr>
+      <tr><td>19</td><td>OPoly26</td><td>6.1M configs / 1.1B sites</td><td>33 / 40</td><td>E, F, stress, band gap</td><td>ML-IAP target</td><td>DFT (B97M-V)</td></tr>
+      <tr><td>20</td><td>OpenPoly</td><td>13.1K exp / 10.5K mono / 213.6K ML</td><td>54 / 45 / 23 / 10</td><td>50 exp + QM + 5 predicted</td><td>8-model benchmark</td><td>Experimental + DFT + ML</td></tr>
+    </table>
+
+    <span class="section-title">Property Coverage Matrix</span>
+    <table>
+      <tr><th>Property</th><th>01</th><th>04</th><th>06</th><th>07</th><th>09</th><th>10</th><th>11</th><th>12</th><th>13</th><th>15</th><th>16</th><th>18</th><th>19</th></tr>
+      <tr><td>Tg</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+      <tr><td>Tm</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Td</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Density</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Cp / Cv</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Bulk Modulus</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Thermal Cond.</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Refractive Index</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Abbe Number</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Dielectric Const.</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>YM / TSb / TSy</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Rg</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Self-Diffusion</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+      <tr><td>χ Parameter</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Solubility</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>HOMO / LUMO</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Gas Permeability</td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>LOI</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>ΔH / ΔS / ΔG</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>DFT E/F/Stress</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>Band Gap</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+    </table>
+
+    <span class="section-title">Associated Models</span>
+    <table>
+      <tr><th>#</th><th>Dataset</th><th>Model Type</th><th>Framework</th><th>Pretrained?</th></tr>
+      <tr><td>01</td><td>RadonPy</td><td>Automated MD pipeline</td><td>LAMMPS + GAFF/OPLS</td><td>N/A (simulation)</td></tr>
+      <tr><td>02</td><td>PI1M</td><td>RNN SMILES generator</td><td>—</td><td>—</td></tr>
+      <tr><td>04</td><td>PolyUniverse</td><td>DNN ensemble + RF</td><td>TensorFlow + sklearn</td><td>✓ (16 DNN + 2 RF + CSV)</td></tr>
+      <tr><td>05</td><td>OMG</td><td>molecule_chef GNN</td><td>PyTorch</td><td>✓ (in OMG_code.zip)</td></tr>
+      <tr><td>06</td><td>OMG-PhysProps</td><td>Chemprop (D-MPNN)</td><td>Chemprop</td><td>—</td></tr>
+      <tr><td>07</td><td>polyOne</td><td>Property dataset (38 cols)</td><td>—</td><td>—</td></tr>
+      <tr><td>09</td><td>PolySol</td><td>GNN + RF</td><td>PyTorch / sklearn</td><td>✓ (h5 + pkl)</td></tr>
+      <tr><td>13</td><td>PolyID</td><td>GNN</td><td>PyTorch Geometric</td><td>✓ (in polyid/)</td></tr>
+      <tr><td>14</td><td>Polymer-Scholar</td><td>NLP extraction pipeline</td><td>—</td><td>—</td></tr>
+      <tr><td>19</td><td>OPoly26</td><td>ML-IAP target</td><td>NequIP/MACE/Allegro</td><td>— (training data)</td></tr>
+      <tr><td>20</td><td>OpenPoly</td><td>Multi-property benchmark</td><td>XGBoost / PyTorch / TabPFN</td><td>Predictions included</td></tr>
+    </table>
+
+    <span class="section-title">Storage Footprint</span>
+    <table>
+      <tr><th>#</th><th>Dataset</th><th>Local Size</th><th>Largest Files</th></tr>
+      <tr><td>07</td><td>polyOne</td><td>>100 GB</td><td>92M-line text + 196 parquet</td></tr>
+      <tr><td>10</td><td>PolyOmics</td><td>~100 GB</td><td>MD_snapshot_JSON/ (~90 GB)</td></tr>
+      <tr><td>19</td><td>OPoly26</td><td>~39 GB</td><td>Train co parquets (~38 GB) + val (~1.2 GB)</td></tr>
+      <tr><td>05</td><td>OMG</td><td>~multi-GB</td><td>OMG_polymers.csv (12.9M rows)</td></tr>
+      <tr><td>16</td><td>NanoMine</td><td>~multi-GB</td><td>6,271 JSON content files + GitHub repo</td></tr>
+      <tr><td>20</td><td>OpenPoly</td><td>~59 MB</td><td>ML polymer CSV (48 MB) + XLSX tables + paper files</td></tr>
+      <tr><td>other</td><td>01–04, 06, 08–09, 12–13, 15, 17</td><td>< 1 GB each</td><td>—</td></tr>
+      <tr><td>blocked</td><td>11, 14, 18</td><td>Negligible</td><td>Only READMEs downloaded</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- NOTES & ISSUES -->
+<!-- ============================================================ -->
+<div class="card" id="notes">
+  <div class="card-header">
+    <span class="num">📋</span>
+    <h2>Notes & Known Issues</h2>
+  </div>
+  <div class="card-body">
+    <ul class="file-list">
+      <li><strong>Crystal16 (11):</strong> Figshare download blocked by network proxy (403). Requires manual browser download.</li>
+      <li><strong>Polymer-Scholar (14):</strong> Web-only resource, no bulk download available.</li>
+      <li><strong>HTP-MD (18):</strong> Requires AWS Cognito registration. Full ~5.7 TB not downloadable locally.</li>
+      <li><strong>PolyUniverse (04):</strong> Pickle files require monkey-patch for pandas ≥2.0 (Int64Index removed). Add <code>sys.modules["pandas.core.indexes.numeric"]</code> with <code>Int64Index = pd.Index</code> before loading. RF .sav models require sklearn ≤1.3 (incompatible node array dtype).</li>
+      <li><strong>OPoly26 (19):</strong> Root-level duplicate claim was incorrect — no root-level <code>co/</code> or <code>ds.parquet</code> duplicates exist. Only train/ and val/ directories at root.</li>
+      <li><strong>NanoMine (16):</strong> <code>data.tsv</code> in repo is a placeholder (city temperatures, not polymer data). Real data is in xml_data/ JSON files.</li>
+      <li><strong>PolyOmics (10):</strong> README says MD snapshots "NOT downloaded" but they are present (~90 GB in MD_snapshot_JSON/).</li>
+      <li><strong>PolySol (09):</strong> Main CSV uses semicolon (;) separator, not comma.</li>
+      <li><strong>PolyID (13):</strong> The "mechanism" column in stereopolymer_input refers to polymerization mechanism.</li>
+    </ul>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<a href="#" class="back-top" title="Back to top">↑</a>
+
+<div class="footer">
+  Updated 2026-07-29 · 20 polymer datasets inspected from <code>/Volumes/SSD 2TB/Polymer-Databases/</code> and <code>hpc:/polymer-multi-modal/open-databases/</code>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Preserve the imported upstream documentation without whitespace rewrites.
+seed/source/** -whitespace

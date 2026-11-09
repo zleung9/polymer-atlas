@@ -1,0 +1,705 @@
+[
+  {
+    "slug": "01-radonpy",
+    "name": "RadonPy",
+    "subtitle": "PI1070",
+    "description": "高通量全原子分子动力学计算，记录聚合物密度、热学、力学、电学与输运性质。",
+    "overview_markdown": "## 数据集介绍\n\n高通量全原子分子动力学计算，记录聚合物密度、热学、力学、电学与输运性质。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Aoki et al., _npj Comput Mater_ 8, 222 (2022) · [GitHub](https://github.com/RadonPy/RadonPy)\n\n**Scale**：**1,077** polymers × **157** columns\n\n**Data type**：All-atom classical MD simulation results\n\n**Model**：RadonPy automated MD pipeline (LAMMPS + GAFF/OPLS-AA)\n\n**属性标签**：Tg · Cp · Cv · Bulk Modulus · Compressibility · Refractive Index · Dielectric Const · Thermal Conductivity · Thermal Diffusivity · Rg · r² · Density · Self-Diffusion · QM (mono)\n\n### Key Files\n\n*   `RadonPy/data/PI1070.csv` — Main data (1,077 rows × 157 cols)\n\n### Column Groups (157 total)\n\n| Group | Columns | Count |\n| --- | --- | --- |\n| Identification | monomer\\_ID, smiles, polymer\\_class | 3 |\n| Monomer QM | mol\\_weight\\_monomer, qm\\_total\\_energy, qm\\_homo, qm\\_lumo, qm\\_dipole\\_\\*, qm\\_polarizability\\_\\* | ~10 |\n| MD Input | temp, press, tacticity, DP, n\\_mol | 5 |\n| Density | density (+ \\_min, \\_max, \\_std, \\_count) | 5 |\n| Chain Structure | Rg (+ \\_min, \\_max, \\_std), r2 (+ \\_min, \\_max, \\_std) | 8 |\n| Transport | self\\_diffusion (+ \\_min, \\_max, \\_std, \\_count) | 5 |\n| Thermal | Cp, Cv | 2 |\n| Mechanical | compressibility, bulk\\_modulus, isentropic\\_compressibility | 3 |\n| Thermal Expansion | volume\\_expansion, linear\\_expansion | 2 |\n| Electrical | static\\_dielectric\\_const, dielectric\\_const\\_dc | 2 |\n| Optical | refractive\\_index | 1 |\n| Order Param | nematic\\_order\\_parameter | 1 |\n| Thermal Cond. | thermal\\_conductivity, thermal\\_diffusivity | 2 |\n| TC Decomposition | TC\\_ke/pe/pair/bond/angle/dihed/improper/kspace (+ \\_min/\\_max/\\_std/\\_count) | 40 |\n| Other / Derived | Remaining descriptors | ~68 |\n\n### Properties Summary\n\n| Property | Unit / Note |\n| --- | --- |\n| Density | g/cm³ (+ min/max/std/count) |\n| Radius of Gyration (Rg) | Å (+ min/max/std) |\n| End-to-End Distance (r²) | Å² (+ min/max/std) |\n| Self-Diffusion Coefficient | cm²/s (+ min/max/std/count) |\n| Isobaric Heat Capacity (Cp) | J/(mol·K) |\n| Isochoric Heat Capacity (Cv) | J/(mol·K) |\n| Compressibility | 1/Pa |\n| Bulk Modulus | Pa |\n| Volume Expansion Coeff. | 1/K |\n| Linear Expansion Coeff. | 1/K |\n| Static Dielectric Const. | — |\n| DC Dielectric Const. | — |\n| Refractive Index | — |\n| Thermal Conductivity | W/(m·K) |\n| Thermal Diffusivity | m²/s |\n\n> Each MD property has statistics columns (\\_min, \\_max, \\_mean, \\_std, \\_count) from multiple production runs. TC decompositions (kinetic, potential, pair, bond, angle, dihedral, improper, kspace) each have \\_min/\\_max/\\_std/\\_count sub-columns.\n\n---\n\n## 归档附带说明\n\n# 01 — RadonPy dataset / RadonPy workflow\n\n## Overview\nAutomated all-atom classical MD computation workflow for polymer property prediction.\n\n**Maintainer:** ISM / Tokyo Tech / RadonPy consortium\n\n**Source:** https://github.com/RadonPy/RadonPy\n\n## Data Description\nRadonPy is an automated workflow for computing 15 types of polymer physical properties using all-atom classical molecular dynamics simulations. The original study calculated density, thermal conductivity, specific heat, thermal expansion, refractive index, and more for over 1,000 amorphous polymers.\n\n## Contents\n- Source code for the RadonPy workflow\n- Example configurations and polymer definitions\n- Documentation for running MD simulations\n\n## Scale\n- Over 1,000 amorphous polymers with 15 computed properties\n- Continuously expanding via community contributions\n\n## Key Properties\nDensity, thermal conductivity, specific heat capacity, thermal expansion coefficient, refractive index, glass transition temperature, and 9 additional properties.\n\n## Citation\nAoki, R., et al. \"RadonPy: automated physical property calculation using all-atom classical molecular dynamics simulations.\" npj Computational Materials (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds01)。源目录：`hpc:/polymer-multi-modal/open-databases/01_RadonPy`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "分子动力学",
+    "tags": [
+      "密度",
+      "热导率",
+      "分子动力学"
+    ],
+    "status": "available",
+    "source_url": "https://github.com/RadonPy/RadonPy",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": true,
+    "source_path": "/polymer-multi-modal/open-databases/01_RadonPy",
+    "metadata": {
+      "directory": "01_RadonPy",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds01",
+      "report_date": "2026-07-29",
+      "reported_scale": "1,077 polymers × 157 columns",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "02-pi1m",
+    "name": "PI1M",
+    "subtitle": "Polymer Informatics 1M SMILES",
+    "description": "接近百万条聚合物结构字符串，包含合成可及性评分，适用于结构生成和模型训练。",
+    "overview_markdown": "## 数据集介绍\n\n接近百万条聚合物结构字符串，包含合成可及性评分，适用于结构生成和模型训练。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Wang et al., _Macromolecules_ 53, 18, 7800–7809 (2020) · [GitHub](https://github.com/Changwenx/PI1M)\n\n**Scale**：**995,799** polymer SMILES (v1) · **995,799** + SA Score (v2)\n\n**Data type**：Virtual polymer library (SMILES only, no computed properties)\n\n**Model**：Generator: RNN-based SMILES generation; downstream models vary\n\n**属性标签**：SMILES Generator · p-SMILES · SA Score\n\n### Key Files\n\n*   `PI1M/PI1M.csv` — 995,799 rows × 1 col: `SMILES`\n*   `PI1M/PI1M_v2.csv` — 995,799 rows × 2 cols: `SMILES`, `SA Score`\n\n### Columns\n\n| File | Column | Description |\n| --- | --- | --- |\n| PI1M.csv | SMILES | Polymer SMILES string (p-SMILES with wildcard \\[\\*\\]) |\n| PI1M\\_v2.csv | SMILES | Same polymer SMILES |\n| PI1M\\_v2.csv | SA Score | Synthetic Accessibility score (0–10, lower = easier) |\n\n> PI1M is a generative dataset — it provides SMILES only, no computed physical properties. It is the largest polymer SMILES collection and is used as training data for downstream property prediction models.\n\n---\n\n## 归档附带说明\n\n# 02 — PI1M\n\n## Overview\nA dataset of ~1,000,000 polymer structures generated by training a generative model on ~12,000 real polymers from PolyInfo.\n\n**Maintainer:** Ruimin Ma / Tengfei Luo (University of Notre Dame)\n\n**Source:** https://github.com/RUIMINMA1996/PI1M\n\n## Data Description\nPI1M contains approximately 1 million hypothetical polymer structures represented in p-SMILES (polymer SMILES) notation. The generative model was trained on real polymer data from the PoLyInfo database, enabling the creation of novel but chemically plausible polymer candidates.\n\n## Contents\n- `PI1M_1M_pSMILES.txt` — 1,000,000 generated polymer SMILES\n- Training data derived from PoLyInfo (~12,000 real polymers)\n- Generative model code\n\n## Scale\n- ~1,000,000 polymer structures\n\n## Key Properties\nStructural representations only (no physical properties included in the generated set).\n\n## Citation\nMa, R., & Luo, T. \"PI1M: A large dataset of 1M generated polymer SMILES for polymer informatics.\" Journal of Chemical Information and Modeling (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds02)。源目录：`hpc:/polymer-multi-modal/open-databases/02_PI1M`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "结构生成",
+    "tags": [
+      "结构生成",
+      "SMILES",
+      "合成可及性"
+    ],
+    "status": "available",
+    "source_url": "https://github.com/Changwenx/PI1M",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/02_PI1M",
+    "metadata": {
+      "directory": "02_PI1M",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds02",
+      "report_date": "2026-07-29",
+      "reported_scale": "995,799 polymer SMILES (v1) · 995,799 + SA Score (v2)",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "03-smipoly",
+    "name": "SMiPoly",
+    "subtitle": "Systematic Monomer library for Inverse design of Polymers",
+    "description": "基于单体库和聚合反应规则构建的虚拟聚合物集合，提供单体与生成结构的对应关系。",
+    "overview_markdown": "## 数据集介绍\n\n基于单体库和聚合反应规则构建的虚拟聚合物集合，提供单体与生成结构的对应关系。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Kuwajima et al. · [GitHub](https://github.com/kuwajima/SMiPoly)\n\n**Scale**：**~574,837** generated polymers · Monomer set varies\n\n**Data type**：Rule-based polymer generation from monomer libraries\n\n**属性标签**：Polymer Generator · SMILES\n\n### Key Files\n\n*   `sample_data/202207_smip_monset.csv` — Monomer library\n*   `sample_data/SMiPoly_001_generatedPolymer.csv.zip` — 574,837 generated polymers (~65 MB compressed)\n*   `sample_data/tutorial_aziridine.csv` — Tutorial example\n\n### Monomer Library (202207\\_smip\\_monset.csv)\n\n| Column | Description |\n| --- | --- |\n| comID | Compound ID |\n| MolecularFormula | Molecular formula |\n| MolecularWeight | Molecular weight |\n| SMILES | Monomer SMILES |\n| IUPACName | IUPAC name |\n\n### Generated Polymers (SMiPoly\\_001\\_generatedPolymer.csv)\n\n| Column | Description |\n| --- | --- |\n| mon1 | Monomer 1 SMILES |\n| mon2 | Monomer 2 SMILES |\n| polym | Generated polymer SMILES (p-SMILES) |\n| polymer\\_class | Polymer class (e.g., polyamide, polyester, polyurethane) |\n\n---\n\n## 归档附带说明\n\n# 03 — SMiPoly\n\n## Overview\nRule-based polymerization reaction system for generating virtual libraries of synthesizable polymers.\n\n**Maintainer:** Ohno group (AIST, Japan)\n\n**Source:** https://github.com/PEJpOhno/SMiPoly\n\n## Data Description\nSMiPoly (Synthesizable Mixed-linker Polymer library generator) uses rule-based polymerization reactions to construct virtual polymer libraries from commercially available monomers. It covers multiple classes of polymerization reactions (addition, condensation, etc.) and generates structures that are chemically synthesizable.\n\n## Contents\n- Source code for SMiPoly library generator\n- Starting molecule databases\n- Selected monomer lists\n- Generated polymer structure files\n- Reaction rules and templates\n\n## Scale\n- Multiple polymerization reaction types covered\n- Generated polymer counts vary by configuration; statistics provided in the paper\n\n## Key Properties\nStructural representations (p-SMILES), reaction type classification, monomer mapping.\n\n## Citation\nOhno, K., et al. \"SMiPoly: A rule-based virtual polymer library generator.\" (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds03)。源目录：`hpc:/polymer-multi-modal/open-databases/03_SMiPoly`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "结构生成",
+    "tags": [
+      "结构生成",
+      "单体",
+      "聚合反应"
+    ],
+    "status": "available",
+    "source_url": "https://github.com/kuwajima/SMiPoly",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/03_SMiPoly",
+    "metadata": {
+      "directory": "03_SMiPoly",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds03",
+      "report_date": "2026-07-29",
+      "reported_scale": "~574,837 generated polymers · Monomer set varies",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "04-polyuniverse",
+    "name": "PolyUniverse",
+    "subtitle": "Epoxy & Thermoset Polymer Property Prediction",
+    "description": "热固性聚合物与环氧单体库，配套热学、力学、气体渗透性质预测模型。",
+    "overview_markdown": "## 数据集介绍\n\n热固性聚合物与环氧单体库，配套热学、力学、气体渗透性质预测模型。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Yamada et al. · Pretrained DNN + RF models + generated monomer libraries\n\n**Scale**：**6,940** diCOOH + **35,032** epoxy\\_diE + **9,815** epoxy\\_diN monomers\n\n**Data type**：Virtual monomer libraries + pretrained DNN/RF property predictors + feature mappings\n\n**Model**：TensorFlow DNN ensemble (Morgan Fingerprint → DNN) · sklearn RF (BLR)\n\n**属性标签**：Tg · Tm · Td · YM · TSb · TSy · Gas Permeability · DNN Model · RF Model\n\n### Key Files\n\n*   `Generation/diCOOH.csv` — 6,940 rows × 1 col: `Smiles`\n*   `Generation/epoxy_diE.csv` — 35,032 rows × 1 col: `Smiles`\n*   `Generation/epoxy_diN.csv` — 9,815 rows × 1 col: `Smiles`\n*   `Generation/PBI.py, PI-PIM.py, epoxy.py, vitrimer.py` — Monomer generation scripts\n*   `Prediction/Gas_permeabilities.py` — Gas permeability prediction script\n*   `Prediction/Thermal_Property.py` — Tg, Tm, Td prediction script\n*   `Prediction/Mechanical_Property.py` — YM, TSb, TSy prediction script\n*   `Prediction/pretrained_models/DNN_BLR_desc/DNN_0–15` — 16 DNN models (descriptor-based)\n*   `Prediction/pretrained_models/DNN_BLR_fing/DNN_0–15` — 16 DNN models (fingerprint-based)\n*   `Prediction/pretrained_models/RF_BLR_desc.sav` — RF model (descriptor-based)\n*   `Prediction/pretrained_models/RF_BLR_fing.sav` — RF model (fingerprint-based)\n*   `Prediction/pretrained_models/datasetA_imputed_all.csv` — Training data with BLR-imputed gas permeability values\n\n### Pickle Feature Mapping Files (12 files — all loadable with monkey-patch)\n\n| File | Type | Shape / Length | Description |\n| --- | --- | --- | --- |\n| Corr\\_Gas.pickle | DataFrame | (3,209, 2) | Fingerprint bit → positional index mapping (Gas model) |\n| Corr\\_Tg.pickle | DataFrame | (26,402, 2) | Fingerprint bit → positional index mapping (Tg model) |\n| Corr\\_ym.pickle | DataFrame | (45,789, 2) | Fingerprint bit → positional index mapping (YM model) |\n| Columns\\_Gas.pickle | Index (Int64Index) | length 114 | Feature column subset for Gas model |\n| Columns\\_Tg.pickle | Index (Int64Index) | length 1,176 | Feature column subset for Tg model |\n| Columns\\_ym.pickle | Index (Int64Index) | length 129 | Feature column subset for YM model |\n| polymer.keys\\_Gas.pickle | list\\[int\\] | length 77 | Substructure key indices (Gas model) |\n| polymer.keys\\_Tg.pickle | list\\[int\\] | length 41 | Substructure key indices (Tg model) |\n| polymer.keys\\_ym.pickle | list\\[int\\] | length 20 | Substructure key indices (YM model) |\n| unique\\_list\\_Gas.pickle | list\\[int\\] | length 3,209 | Unique Morgan fingerprint bit IDs (Gas) |\n| unique\\_list\\_Tg.pickle | list\\[int\\] | length 26,402 | Unique Morgan fingerprint bit IDs (Tg) |\n| unique\\_list\\_ym.pickle | list\\[int\\] | length 45,789 | Unique Morgan fingerprint bit IDs (YM) |\n\n### Predicted Properties (from source code & model outputs)\n\n| Category | Property | Unit | Script | \\# Features |\n| --- | --- | --- | --- | --- |\n| Thermal | Glass Transition Temperature (Tg) | ℃ | Thermal\\_Property.py | 1,176 |\n| Thermal | Melting Temperature (Tm) | ℃ | Thermal\\_Property.py | 1,176 |\n| Thermal | Decomposition Temperature (Td) | ℃ | Thermal\\_Property.py | 1,176 |\n| Mechanical | Young's Modulus (YM) | GPa | Mechanical\\_Property.py | 129 |\n| Mechanical | Tensile Strength at Break (TSb) | MPa | Mechanical\\_Property.py | 129 |\n| Mechanical | Tensile Strength at Yield (TSy) | MPa | Mechanical\\_Property.py | 129 |\n| Gas Permeability | Various gas permeabilities | Barrer | Gas\\_permeabilities.py | 114 |\n\n> The prediction pipeline: (1) compute Morgan fingerprints (radius=3) from SMILES, (2) map fingerprint bit IDs → positional indices via Corr\\_\\*.pickle, (3) select feature subset via Columns\\_\\*.pickle (dimensionality reduction), (4) feed feature matrix into DNN or RF models. The 3 Columns\\_\\*.pickle files were pickled with pandas <2.0 (Int64Index); to load them with pandas ≥2.0, add this monkey-patch before loading: `import sys, types; _mod = types.ModuleType('pandas.core.indexes.numeric'); _mod.Int64Index = pd.Index; _mod.UInt64Index = pd.Index; _mod.Float64Index = pd.Index; sys.modules['pandas.core.indexes.numeric'] = _mod`. The RF .sav models require sklearn ≤1.3 (incompatible node array dtype in sklearn 1.8+).\n\n---\n\n## 归档附带说明\n\n# 04 — PolyUniverse\n\n## Overview\nLarge-scale polymer library generation using rule-based polymerization reactions, with pre-trained models for property prediction.\n\n**Maintainer:** ytl0410 / PolyUniverse authors\n\n**Source:** https://github.com/ytl0410/PolyUniverse\n\n## Data Description\nPolyUniverse generates massive virtual polymer libraries through rule-based polymerization reactions. It includes pre-trained machine learning models for predicting polymer properties, enabling high-throughput screening of the generated structures.\n\n## Contents\n- Polymer library generation code\n- Pre-trained property prediction models\n- Generated polymer structure data\n- Reaction rules and templates\n\n## Scale\n- ~100 million polymer SMILES (as reported in workshop materials)\n\n## Key Properties\nStructural representations, predicted properties via pre-trained models.\n\n## Citation\nLi, Y., et al. \"PolyUniverse: An extendable polymer library generator with pre-trained deep learning models.\" (2024).\n\n\n## 检查报告更正\n\n**PolyUniverse (04):** Pickle files require monkey-patch for pandas ≥2.0 (Int64Index removed). Add `sys.modules[\"pandas.core.indexes.numeric\"]` with `Int64Index = pd.Index` before loading. RF .sav models require sklearn ≤1.3 (incompatible node array dtype).\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds04)。源目录：`hpc:/polymer-multi-modal/open-databases/04_PolyUniverse`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "机器学习",
+    "tags": [
+      "性质预测",
+      "热学",
+      "气体渗透"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds04",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/04_PolyUniverse",
+    "metadata": {
+      "directory": "04_PolyUniverse",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds04",
+      "report_date": "2026-07-29",
+      "reported_scale": "6,940 diCOOH + 35,032 epoxy_diE + 9,815 epoxy_diN monomers",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "05-omg",
+    "name": "OMG",
+    "subtitle": "Open Macromolecular Genome",
+    "description": "开放大分子基因组：单体库、组合聚合物空间以及图神经网络生成模型。",
+    "overview_markdown": "## 数据集介绍\n\n开放大分子基因组：单体库、组合聚合物空间以及图神经网络生成模型。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Aldeghi & Coley, _Nat Commun_ 13, 4827 (2022) · molecule\\_chef GNN generative model\n\n**Scale**：**77,281** monomers · **12,886,131** polymer products\n\n**Data type**：Virtual monomer library + combinatorial polymer space + generative model\n\n**Model**：molecule\\_chef (GNN-based generative model)\n\n**属性标签**：GNN Generator · SMILES · SC Score\n\n### Key Files\n\n*   `OMG_monomers_CRU.zip → OMG_monomers.csv` — 77,281 rows × 18 cols\n*   `OMG_polymers.zip → OMG_polymers.csv` — 12,886,131 rows × 4 cols\n*   `OMG_code.zip` — molecule\\_chef GNN model code\n\n### Monomer Library (OMG\\_monomers.csv) — 18 Columns\n\n| Column | Description |\n| --- | --- |\n| acetylene | Acetylene-type monomer SMILES (or count) |\n| di\\_acid\\_chloride | Di-acid chloride monomer |\n| conjugated\\_di\\_bromide | Conjugated di-bromide monomer |\n| cyclic\\_carbonate | Cyclic carbonate monomer |\n| cyclic\\_ether | Cyclic ether monomer |\n| cyclic\\_olefin | Cyclic olefin monomer |\n| cyclic\\_sulfide | Cyclic sulfide monomer |\n| di\\_amine | Di-amine monomer |\n| di\\_carboxylic\\_acid | Di-carboxylic acid monomer |\n| di\\_isocyanate | Di-isocyanate monomer |\n| di\\_ol | Di-ol monomer |\n| lactam | Lactam monomer |\n| lactone | Lactone monomer |\n| terminal\\_diene | Terminal diene monomer |\n| vinyl | Vinyl monomer |\n| hydroxy\\_carboxylic\\_acid | Hydroxy carboxylic acid monomer |\n| smiles | Canonical SMILES of the monomer |\n| SC\\_score | Synthetic Complexity score |\n\n### Polymer Products (OMG\\_polymers.csv) — 4 Columns\n\n| Column | Description |\n| --- | --- |\n| reaction\\_idx | Reaction type index |\n| reactant\\_1 | First reactant monomer SMILES |\n| reactant\\_2 | Second reactant monomer SMILES |\n| product | Product polymer SMILES |\n\n---\n\n## 归档附带说明\n\n# 05 — Open Macromolecular Genome (OMG)\n\n## Overview\nA design space of synthesizable polymers constructed from commercially available monomers and common polymerization reaction templates.\n\n**Maintainer:** The Jackson Lab / UIUC\n\n**Source:** https://zenodo.org/records/7556992\n\n## Data Description\nThe OMG dataset defines the complete design space of polymers that can be synthesized from commercially available monomers using 17 common polymerization reaction types. It provides systematic enumeration of polymer structures with reaction metadata.\n\n## Contents\n- `OMG_monomers_CRU.zip` — Monomer data and constitutional repeat units (CRU)\n- `TheJacksonLab/OpenMacromolecularGenome-v1.0b.zip` — Full codebase and data\n\n## Scale\n- ~12 million linear homopolymers\n- 17 common polymerization reaction types\n- Commercially available monomer catalog\n\n## Key Properties\nPolymer structures (SMILES), monomer mappings, reaction types, constitutional repeat units.\n\n## Citation\nAldeghi, M., & Jackson, N. E. \"The Open Macromolecular Genome: A scalable, extendable, and modular approach to polymer informatics.\" Nature Communications (2023).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds05)。源目录：`hpc:/polymer-multi-modal/open-databases/05_OMG`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "结构生成",
+    "tags": [
+      "结构生成",
+      "单体",
+      "图神经网络"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds05",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/05_OMG",
+    "metadata": {
+      "directory": "05_OMG",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds05",
+      "report_date": "2026-07-29",
+      "reported_scale": "77,281 monomers · 12,886,131 polymer products",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "06-omg-physical-properties",
+    "name": "OMG-Physical-Properties",
+    "subtitle": "Active Learning Campaign",
+    "description": "开放大分子基因组的物性计算归档，包含电子性质、三维描述符与溶剂相互作用参数。",
+    "overview_markdown": "## 数据集介绍\n\n开放大分子基因组的物性计算归档，包含电子性质、三维描述符与溶剂相互作用参数。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Aldeghi & Coley, _Nat Commun_ 13, 4827 (2022) · Same paper as OMG\n\n**Scale**：**12,680** polymers with computed properties (batch 0)\n\n**Data type**：DFT/semi-empirical computed properties for OMG polymers\n\n**Model**：Chemprop (D-MPNN) for active learning loop\n\n**属性标签**：Refractive Index · Abbe Number · Dielectric Const · HOMO/LUMO · Dipole · Polarizability · χ Parameter · 3D Descriptors\n\n### Key Files\n\n*   `OMG_PhysicalProperties_code.zip` — Code + active learning data\n*   `OMG_train_batch_0_chemprop_with_reaction_id.csv` — 12,680 rows × 27 cols\n*   Additional large zip files (not extracted)\n\n### Columns (27) — OMG\\_train\\_batch\\_0\n\n| Column | Description |\n| --- | --- |\n| methyl\\_terminated\\_product | Product polymer SMILES (methyl-terminated) |\n| asphericity\\_Boltzmann\\_average | 3D shape descriptor |\n| eccentricity\\_Boltzmann\\_average | 3D shape descriptor |\n| inertial\\_shape\\_factor\\_Boltzmann\\_average | 3D shape descriptor |\n| radius\\_of\\_gyration\\_Boltzmann\\_average | 3D size descriptor |\n| spherocity\\_Boltzmann\\_average | 3D shape descriptor |\n| molecular\\_weight\\_Boltzmann\\_average | Molecular weight |\n| logP\\_Boltzmann\\_average | Octanol-water partition coefficient |\n| qed\\_Boltzmann\\_average | Drug-likeness score |\n| TPSA\\_Boltzmann\\_average | Topological polar surface area |\n| normalized\\_monomer\\_phi\\_Boltzmann\\_average | Monomer volume fraction |\n| normalized\\_backbone\\_phi\\_Boltzmann\\_average | Backbone volume fraction |\n| HOMO\\_minus\\_1\\_Boltzmann\\_average | HOMO-1 energy |\n| HOMO\\_Boltzmann\\_average | HOMO energy |\n| LUMO\\_Boltzmann\\_average | LUMO energy |\n| LUMO\\_plus\\_1\\_Boltzmann\\_average | LUMO+1 energy |\n| dipole\\_moment\\_Boltzmann\\_average | Dipole moment |\n| quadrupole\\_moment\\_Boltzmann\\_average | Quadrupole moment |\n| polarizability\\_Boltzmann\\_average | Polarizability |\n| s1\\_energy\\_Boltzmann\\_average | Singlet excitation energy |\n| dominant\\_transition\\_energy\\_Boltzmann\\_average | Dominant optical transition energy |\n| dominant\\_transition\\_oscillator\\_strength\\_Boltzmann\\_average | Oscillator strength |\n| t1\\_energy\\_Boltzmann\\_average | Triplet excitation energy |\n| chi\\_parameter\\_water\\_mean | Flory-Huggins χ with water |\n| chi\\_parameter\\_ethanol\\_mean | Flory-Huggins χ with ethanol |\n| chi\\_parameter\\_chloroform\\_mean | Flory-Huggins χ with chloroform |\n| reaction\\_id | Reaction type index (links to OMG\\_polymers) |\n\n> All property columns are \"Boltzmann\\_average\" — computed as conformational Boltzmann-weighted averages from semi-empirical QM calculations (GFN2-xTB). This is a subset (batch 0) of the active learning campaign; additional batches exist in unextracted zip files.\n\n---\n\n## 归档附带说明\n\n# 06 — OMG Physical Properties\n\n## Overview\nMonomer-level and structure-level physical property data for the OMG polymer design space, derived from quantum chemical calculations.\n\n**Maintainer:** The Jackson Lab\n\n**Source:** https://zenodo.org/records/13863778\n\n## Data Description\nThis dataset extends the Open Macromolecular Genome with computed physical properties for ~12 million synthesizable polymers. Properties are calculated at the monomer level using quantum chemistry methods, enabling rapid screening and property prediction.\n\n## Contents\n- `TheJacksonLab/OMG_PhysicalProperties-OMG_property_v1.0.zip` — Code and property database (190 MB)\n- `pareto_greedy_0.tar.gz.zip` through `pareto_greedy_3.tar.gz.zip` — Large-scale property data partitions (~33 GB total)\n- `test_0.tar.gz.zip` — Test data partition (~12.6 GB)\n- `OthersWithREADME.zip` — Additional data with documentation (~6 GB)\n\n⚠️ **Note:** Only the code/property database zip has been downloaded. The large data partitions (~52 GB total) require additional download time.\n\n## Scale\n- ~12 million polymers with monomer-level properties\n- 81 properties per polymer (in related PolyOmics extension)\n\n## Key Properties\nQuantum chemically computed monomer properties: HOMO/LUMO energies, dipole moment, polarizability, molecular weight, and more.\n\n## Citation\nJackson Lab. \"OMG Physical Properties: Monomer-level property database for 12M synthesizable polymers.\" Zenodo (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds06)。源目录：`hpc:/polymer-multi-modal/open-databases/06_OMG-Physical-Properties`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "量子化学",
+    "tags": [
+      "电子性质",
+      "量子化学",
+      "溶解性"
+    ],
+    "status": "partial",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds06",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/06_OMG-Physical-Properties",
+    "metadata": {
+      "directory": "06_OMG-Physical-Properties",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds06",
+      "report_date": "2026-07-29",
+      "reported_scale": "12,680 polymers with computed properties (batch 0)",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "07-polyone",
+    "name": "polyOne",
+    "subtitle": "Large-Scale Polymer SMILES + Properties for Language Models",
+    "description": "面向聚合物语言模型的大规模结构与预测物性数据，覆盖热学、力学、电学和气体输运。",
+    "overview_markdown": "## 数据集介绍\n\n面向聚合物语言模型的大规模结构与预测物性数据，覆盖热学、力学、电学和气体输运。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Polymer language model training data · Parquet + text format\n\n**Scale**：**92,442,428** train SMILES · **10,270,270** dev SMILES · **196** parquet files (~500K rows each)\n\n**Data type**：Massive polymer SMILES dataset with computed properties for language model pretraining\n\n**属性标签**：LM Pretraining · p-SMILES · Tg · Tm · Td · Cp · YM · TSb · TSy · Band Gap · Dielectric · Gas Perm · Density · LOI · Parquet\n\n### Key Files\n\n*   `generated_polymer_smiles_train.txt` — 92,442,428 lines (one SMILES per line, `[*]` wildcard notation)\n*   `generated_polymer_smiles_dev.txt` — 10,270,270 lines (same format)\n*   `polyOne_aa.parquet` through 196 parquet files — ~500,000 rows each × 38 cols\n\n### Parquet Schema (38 columns) — inspected from polyOne\\_aa.parquet\n\n| Column | Type | Description |\n| --- | --- | --- |\n| smiles | string | Polymer SMILES (p-SMILES with \\[\\*\\] wildcard) |\n| Egc | float | Conduction band gap (eV) |\n| Egb | float | Band gap (eV) |\n| Eib | float | Ionic band gap (eV) |\n| CED | float | Cohesive energy density |\n| Ei | float | Ionization energy (eV) |\n| Eea | float | Electron affinity (eV) |\n| nc | float | Number of conduction electrons |\n| ne | float | Number of valence electrons |\n| epse\\_1.78 | float | Electronic dielectric constant at λ=1.78 μm |\n| epse\\_2.0 | float | Electronic dielectric constant at λ=2.0 μm |\n| epse\\_3.0 | float | Electronic dielectric constant at λ=3.0 μm |\n| epse\\_4.0 | float | Electronic dielectric constant at λ=4.0 μm |\n| epse\\_5.0 | float | Electronic dielectric constant at λ=5.0 μm |\n| epse\\_6.0 | float | Electronic dielectric constant at λ=6.0 μm |\n| epse\\_7.0 | float | Electronic dielectric constant at λ=7.0 μm |\n| epse\\_9.0 | float | Electronic dielectric constant at λ=9.0 μm |\n| epse\\_15.0 | float | Electronic dielectric constant at λ=15.0 μm |\n| epsc | float | Static dielectric constant |\n| epsb | float | Bulk dielectric constant |\n| TSb | float | Tensile strength at break (MPa) |\n| TSy | float | Tensile strength at yield (MPa) |\n| YM | float | Young's modulus (GPa) |\n| permCH4 | float | CH₄ gas permeability (Barrer) |\n| permCO2 | float | CO₂ gas permeability (Barrer) |\n| permH2 | float | H₂ gas permeability (Barrer) |\n| permO2 | float | O₂ gas permeability (Barrer) |\n| permN2 | float | N₂ gas permeability (Barrer) |\n| permHe | float | He gas permeability (Barrer) |\n| Eat | float | Atomization energy (eV) |\n| rho | float | Density (g/cm³) |\n| LOI | float | Limiting oxygen index (%) |\n| Xc | float | Crystallinity fraction |\n| Xe | float | Extent of crystallinity |\n| Cp | float | Heat capacity (J/(mol·K)) |\n| Td | float | Decomposition temperature (℃) |\n| Tg | float | Glass transition temperature (℃) |\n| Tm | float | Melting temperature (℃) |\n\n> This is one of the richest polymer property datasets, combining 37 computed property columns across thermal, mechanical, optical, electrical, and gas transport categories. The text files contain SMILES only (no properties); the parquet files contain SMILES + all 37 properties. Each of the 196 parquet files holds ~500K rows, for a total of ~98M polymer-property records.\n\n---\n\n## 归档附带说明\n\n# 07 — polyOne Data Set\n\n## Overview\nA large-scale dataset of 100 million hypothetical polymer structures with 29 computed properties, using PSMILES representation.\n\n**Maintainer:** polyOne authors\n\n**Source:** https://zenodo.org/records/7766806\n\n## Data Description\npolyOne provides 100 million hypothetical polymer structures represented in PSMILES notation, along with 29 predicted physical/chemical properties for each polymer. The dataset is distributed as ~130+ Parquet files for efficient querying.\n\n## Contents\n- `polyOne_*.parquet` — ~130+ Parquet files, each ~115 MB, containing polymer structures and properties\n- `generated_polymer_smiles_train.txt` — Training set SMILES (~8.1 GB)\n- `generated_polymer_smiles_dev.txt` — Development set SMILES (~905 MB)\n- `LICENSE` — Dataset license\n\n⚠️ **Note:** This is a very large dataset (~30+ GB). Selective download of specific parquet files may be preferable.\n\n## Scale\n- 100 million hypothetical polymers\n- 29 properties per polymer\n- ~130+ Parquet files + SMILES text files\n\n## Key Properties\n29 properties including thermal, mechanical, optical, and electrical properties (specific property list in dataset documentation).\n\n## Citation\nKim, S., et al. \"polyOne: A dataset of 100 million hypothetical polymers including 29 properties.\" Scientific Data (2023).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds07)。源目录：`hpc:/polymer-multi-modal/open-databases/07_polyOne`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "机器学习",
+    "tags": [
+      "性质预测",
+      "SMILES",
+      "Parquet"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds07",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/07_polyOne",
+    "metadata": {
+      "directory": "07_polyOne",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds07",
+      "report_date": "2026-07-29",
+      "reported_scale": "92,442,428 train SMILES · 10,270,270 dev SMILES · 196 parquet files (~500K rows each)",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "08-toporg",
+    "name": "ToPoRg",
+    "subtitle": "Topology–Radius of Gyration Relationship",
+    "description": "聚合物链的拓扑图、邻接矩阵与回转半径数据，用于分析拓扑和链尺寸的关系。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物链的拓扑图、邻接矩阵与回转半径数据，用于分析拓扑和链尺寸的关系。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Topological graph representation of polymer chains\n\n**Scale**：**1,342** topological graphs / polymers\n\n**Data type**：Adjacency matrices + graph-theoretic descriptors\n\n**属性标签**：Topology · Rg² · Graph Descriptors\n\n### Key Files\n\n*   `ToPoRg_rg2.pickle` — numpy array shape (1342, 100, 100), float64 — adjacency matrices\n*   `ToPoRg_rg2_SMILES.csv` — 1,342 rows × 14 cols\n\n### CSV Columns (14)\n\n| Column | Description |\n| --- | --- |\n| Smiles | Polymer SMILES |\n| Rg2 | Radius of gyration squared |\n| Topology | Topology type/label |\n| Number of nodes | Graph node count |\n| Number of edges | Graph edge count |\n| Algebraic connectivity | 2nd-smallest Laplacian eigenvalue |\n| Diameter | Graph diameter |\n| Radius | Graph radius |\n| Average degree | Mean node degree |\n| Average neighbor degree | Mean neighbor degree |\n| Density | Graph density |\n| Degree centrality | Degree centrality measure |\n| Betweenness centrality | Betweenness centrality |\n| Degree assortativity | Degree correlation coefficient |\n\n> The pickle file contains 1,342 adjacency matrices of size 100×100, representing topological graphs of polymer chain connectivity. Each graph maps to one row in the CSV with computed graph-theoretic descriptors and the associated Rg² value.\n\n---\n\n## 归档附带说明\n\n# 08 — ToPoRg-1342 / ToPoRg-18k\n\n## Overview\nTopologically diverse coarse-grained polymer single-chain radii of gyration data, including topological descriptors and graph structures.\n\n**Maintainer:** Webb group\n\n**Source:** https://zenodo.org/records/10672434\n\n## Data Description\nToPoRg (Topological Polymer Radius of gyration) provides coarse-grained MD simulation data for polymers with diverse topologies. It includes radius of gyration distributions, topological descriptors, and graph representations for single-chain polymers.\n\n## Contents\n- `rg2.pickle` — Radius of gyration squared data for 1,342 topologically diverse polymers (110 MB)\n- `rg2_SMILES.csv` — SMILES representations with metadata (416 KB)\n\n## Scale\n- ToPoRg-1342: 1,342 topologically diverse polymers (downloaded)\n- ToPoRg-18k: 18,450 architecturally diverse and chemically patterned polymers (separate dataset, may require different Zenodo record)\n\n## Key Properties\nRadius of gyration (Rg²), topological descriptors, graph structures, SMILES representations.\n\n## Citation\nWebb, M. A., et al. \"ToPoRg: Topologically diverse polymer radius of gyration dataset.\" Zenodo (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds08)。源目录：`hpc:/polymer-multi-modal/open-databases/08_ToPoRg`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "结构与拓扑",
+    "tags": [
+      "拓扑",
+      "回转半径",
+      "图描述符"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds08",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/08_ToPoRg",
+    "metadata": {
+      "directory": "08_ToPoRg",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds08",
+      "report_date": "2026-07-29",
+      "reported_scale": "1,342 topological graphs / polymers",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "09-polysol",
+    "name": "PolySol",
+    "subtitle": "Polymer Solubility Database & Prediction",
+    "description": "聚合物–溶剂和小分子溶解性实验记录，配套溶解性预测模型。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物–溶剂和小分子溶解性实验记录，配套溶解性预测模型。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Sanchez-Lengeling et al. · GNN + RF models for solubility prediction\n\n**Scale**：**1,855** polymer-solvent pairs · **~5,000+** small molecule solubility records\n\n**Data type**：Experimental polymer & small-molecule solubility data + pretrained models\n\n**Model**：GNN (5-fold CV) for polymer solubility · RF for small molecule solubility\n\n**属性标签**：Solubility · Solvent Characteristic · logS · ΔG_solv · GNN · RF\n\n### Key Files\n\n*   `PolySol.zip → data/csvs/combined_solv_df_atactic_nr.csv` — 1,855 rows (polymer-solvent)\n*   `PolySol.zip → data/csvs/df_atactic_NOPE_nr_norad_nomol.csv` — Atactic homopolymer solubility\n*   `PolySol.zip → data/csvs/df_dicopoly_norad_nomol.csv` — Copolymer solubility\n*   `PolySol.zip → data/csvs/SmallMoleculeSolDB_220607_exp_solu_DB_v2.csv` — Small molecule solubility\n*   `PolySol.zip → fit_RF_model_smallmol.pkl` — Pretrained RF model (68 MB)\n*   `PolySol.zip → models/copoly_solub_gnn_v0/` — GNN models (5-fold CV h5 files)\n\n### Polymer-Solvent Data (combined\\_solv\\_df\\_atactic\\_nr.csv)\n\n| Column | Description |\n| --- | --- |\n| polymer | Polymer name |\n| guessed\\_monomer | Inferred monomer name |\n| guessed\\_monomer\\_smiles | Inferred monomer SMILES |\n| solvent | Solvent name |\n| solvent\\_smiles | Solvent SMILES |\n| references | Source references |\n| section | Data section/source |\n| polymer\\_comments | Additional polymer info |\n| solv\\_comments | Solubility comments |\n| solvent\\_characteristic | Solvent characteristic (good/poor/β etc.) |\n\n### Small Molecule Solubility (SmallMoleculeSolDB)\n\n| Column | Description |\n| --- | --- |\n| solute | Solute name |\n| solvent | Solvent name |\n| logS | Log solubility |\n| DGsolv | Solvation free energy |\n| Reference (DOI) | Source DOI |\n| can\\_smiles\\_solute | Canonical SMILES of solute |\n| can\\_smiles\\_solvent | Canonical SMILES of solvent |\n| concat\\_smiles | Concatenated SMILES |\n| is\\_chonps\\_halogens | Contains CHONPS/halogens flag |\n\n---\n\n## 归档附带说明\n\n# 09 — PolySol\n\n## Overview\nDatabase, code, and descriptors for predicting homopolymer and copolymer solubility.\n\n**Maintainer:** PolySol authors (cstubb)\n\n**Source:** https://doi.org/10.5281/zenodo.14376748\n\n## Data Description\nPolySol provides curated data for predicting polymer solubility in various solvents. It includes polymer-solvent pairs, molecular descriptors, and machine learning models for solubility prediction, covering both homopolymers and copolymers.\n\n## Contents\n- `cstubb/PolySol-release_new.zip` — Complete dataset, code, and descriptors (456 MB)\n\n## Scale\n- Multiple sub-databases covering different polymer-solvent systems\n- Homopolymer and copolymer solubility data\n\n## Key Properties\nSolubility parameters, polymer-solvent interaction data, molecular descriptors for ML.\n\n## Citation\nStubbs, C., et al. \"PolySol: A database and machine learning framework for polymer solubility prediction.\" (2024).\n\n\n## 检查报告更正\n\n**PolySol (09):** Main CSV uses semicolon (;) separator, not comma.\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds09)。源目录：`hpc:/polymer-multi-modal/open-databases/09_PolySol`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "溶解性",
+      "实验",
+      "溶剂"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds09",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/09_PolySol",
+    "metadata": {
+      "directory": "09_PolySol",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds09",
+      "report_date": "2026-07-29",
+      "reported_scale": "1,855 polymer-solvent pairs · ~5,000+ small molecule solubility records",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "10-polyomics",
+    "name": "PolyOmics",
+    "subtitle": "Multi-Class Polymer MD + QM Database",
+    "description": "扩展的多类别聚合物物性数据库，包含分子动力学、量子化学、溶解参数和原始快照。",
+    "overview_markdown": "## 数据集介绍\n\n扩展的多类别聚合物物性数据库，包含分子动力学、量子化学、溶解参数和原始快照。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：RadonPy-compatible extended database with multi-class polymers\n\n**Scale**：**181,406** total polymer entries across 7 CSVs (largest: 95,335 general polymers)\n\n**Data type**：MD simulation + QM calculation results (RadonPy schema, 258 columns)\n\n**属性标签**：Tg · Cp · Cv · Bulk Modulus · Refractive Index · Abbe Number · Dielectric Const · EFDP Permittivity · Thermal Conductivity · χ Parameter · Solubility Parameter · Density · Rg · Self-Diffusion · QM · Polarizability (SOS)\n\n### Key Files\n\n*   `PolyOmics/general_polymers_with_sp_abbe_dynamic-dielectric.csv` — 95,335 rows\n*   `PolyOmics/cellulose.csv` — 50,661 rows\n*   `PolyOmics/small_molecules.csv` — 28,159 rows\n*   `PolyOmics/PFAS.csv` — 5,810 rows\n*   `PolyOmics/corresponding_non_ladder_polymers.csv` — 1,050 rows\n*   `PolyOmics/ladder_polymers.csv` — 519 rows\n*   `PolyOmics/biodegradable_candidate_polyester.csv` — 372 rows\n*   `PolyOmics/chi_parameter/` — 19 CSV files (one per solvent, each 93,331 rows)\n*   `PolyOmics/MD_snapshot_JSON/` — 22 tar.gz files (~90 GB total)\n\n### Row Counts per Sub-Dataset\n\n| Sub-Dataset | Rows | Columns | Description |\n| --- | --- | --- | --- |\n| general\\_polymers\\_with\\_sp\\_abbe\\_dynamic-dielectric | 95,335 | 258 | Main polymer set with solubility, Abbe number, dynamic dielectric |\n| cellulose | 50,661 | 258 | Cellulose derivatives (with ds, position fields) |\n| small\\_molecules | 28,159 | 258 | Small molecule references |\n| PFAS | 5,810 | 258 | Per- and polyfluoroalkyl substances |\n| corresponding\\_non\\_ladder | 1,050 | 258 | Non-ladder counterparts of ladder polymers |\n| ladder\\_polymers | 519 | 258 | Ladder-type polymers |\n| biodegradable\\_candidate\\_polyester | 372 | 258 | Biodegradable polyester candidates |\n\n### Column Groups (258 total — RadonPy-extended schema)\n\n| Group | Key Columns | ~Count |\n| --- | --- | --- |\n| Identification | UUID, monomer\\_ID, ter\\_ID\\_1/2, smiles\\_list, ter\\_1/ter\\_2, polymer\\_class | ~10 |\n| Monomer QM | qm\\_total\\_energy, qm\\_homo/lumo, qm\\_dipole\\_\\*, qm\\_polarizability\\_\\* | ~15 |\n| MD Input | temp, press, tacticity, DP, n\\_mol, input\\_\\* | ~10 |\n| Density & Structure | density (+\\_\\*), Rg (+\\_\\*), r2 (+\\_\\*), self\\_diffusion (+\\_\\*) | ~20 |\n| Thermal | Cp, Cv, tg (+ tg\\_thermal\\_expansion\\_\\*), volume\\_expansion, linear\\_expansion | ~15 |\n| Mechanical | compressibility, bulk\\_modulus, isentropic\\_\\* | ~5 |\n| Electrical | static\\_dielectric\\_const, dielectric\\_const\\_dc, efdp\\_permittivity\\_\\* | ~10 |\n| Optical (SOS) | qm\\_polarizability\\_sos\\_\\* (486/589/656 nm), refractive\\_index\\_sos\\_\\*, abbe\\_number\\_sos | ~15 |\n| Solubility | sp\\_ced, sp\\_total, sp\\_vdw, sp\\_ele (solubility parameter components) | ~5 |\n| Classification | class\\_\\* (21 binary class columns) | ~21 |\n| Force Field | forcefield | 1 |\n| Cellulose-specific | cellulose\\_position, cellulose\\_ds | 2 |\n| Other / Stats | Remaining \\_min/\\_max/\\_std/\\_count columns | ~129 |\n\n### χ Parameter Files (19 solvents)\n\n| Columns per file | Description |\n| --- | --- |\n| Mean | Mean Flory-Huggins χ parameter |\n| Std | Standard deviation |\n| Median | Median χ |\n| Max | Maximum χ |\n| Min | Minimum χ |\n| smiles | Polymer SMILES |\n| monomer\\_ID | Monomer identifier |\n\n> PolyOmics uses the same RadonPy schema (258 cols) as 01\\_RadonPy (157 cols) but significantly extended. Key additions over RadonPy PI1070: glass transition temperature (tg), solubility parameter components (sp\\_ced/total/vdw/ele), SOS polarizability at 3 wavelengths → refractive index & Abbe number, EFDP dielectric permittivity, 21 polymer class labels, cellulose-specific fields. The MD\\_snapshot\\_JSON/ directory (~90 GB) contains raw MD trajectory snapshots.\n\n---\n\n## 归档附带说明\n\n# 10 — PolyOmics\n\n## Overview\nUltra-large-scale computational polymer database from automated MD simulations, containing multiple higher-order structures, external field conditions, and physical properties.\n\n**Maintainer:** RadonPy consortium / multi-institutional collaboration\n\n**Source:** https://huggingface.co/datasets/yhayashi1986/PolyOmics\n\n## Data Description\nPolyOmics is an automated MD-generated database containing 81 properties for over 130,000 polymers with approximately 5 million data points. It includes various polymer structures under different conditions, with both MD simulation data and computed properties.\n\n## Contents\n- `PFAS.csv` — PFAS-related polymer data (~13 MB)\n- `biodegradable_candidate_polyester.csv` — Biodegradable polyester candidates (~760 KB)\n- `cellulose.csv` — Cellulose polymer data (~186 MB)\n- `corresponding_non_ladder_polymers.csv` — Non-ladder polymer counterparts (~1 MB)\n- `general_polymers_with_sp_abbe_dynamic-dielectric.csv` — General polymer dielectric properties (~182 MB)\n- `ladder_polymers.csv` — Ladder polymer data (~509 KB)\n- `small_molecules.csv` — Small molecule data (~100 MB)\n- `chi_parameter/` — Flory-Huggins chi parameters for 19 solvents (~266 MB total)\n- `MD_snapshot_JSON/` — MD trajectory snapshots (NOT downloaded; very large tarballs)\n\n⚠️ **Note:** MD snapshot tarballs were skipped due to size. Only CSV/chi_parameter data was downloaded (~500 MB).\n\n## Scale\n- 81 properties\n- ~130,000 polymers\n- ~5 million data points\n- 19 solvent chi parameter tables\n\n## Key Properties\nDensity, thermal conductivity, specific heat, thermal expansion, refractive index, dielectric constant, Flory-Huggins chi parameters, and 74 additional properties.\n\n## Citation\nAoki, R., et al. \"PolyOmics: A large-scale polymer property database from automated MD simulations.\" (2024).\n\n\n## 检查报告更正\n\n**PolyOmics (10):** README says MD snapshots \"NOT downloaded\" but they are present (~90 GB in MD\\_snapshot\\_JSON/).\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds10)。源目录：`hpc:/polymer-multi-modal/open-databases/10_PolyOmics`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "分子动力学",
+    "tags": [
+      "分子动力学",
+      "介电",
+      "溶解性"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds10",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": true,
+    "source_path": "/polymer-multi-modal/open-databases/10_PolyOmics",
+    "metadata": {
+      "directory": "10_PolyOmics",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds10",
+      "report_date": "2026-07-29",
+      "reported_scale": "181,406 total polymer entries across 7 CSVs (largest: 95,335 general polymers)",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "11-polymer-solubility-crystal16",
+    "name": "Crystal16",
+    "subtitle": "Polymer Solubility (Cloud Point Temperatures)",
+    "description": "聚合物溶解性与浊点温度资源。本地归档主要为说明文件，完整实验数据尚未收录。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物溶解性与浊点温度资源。本地归档主要为说明文件，完整实验数据尚未收录。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：[Figshare](https://figshare.com/articles/dataset/Machine_Learning_Models_for_Predicting_Polymer_Solubility_in_Solvents_across_Concentrations_and_Temperatures/28017340) · Brettmann group\n\n**Scale**：**21** linear polymers · **61** solvents · **97** polymer-solvent combos · **6,524** cloud point temps\n\n**Data type**：Experimental Crystal16 turbidity/transmittance measurements\n\n**属性标签**：Cloud Point Temp · Solubility · Phase Behavior\n\n### Expected Properties (from README)\n\n| Property | Description |\n| --- | --- |\n| Cloud point temperature | Temperature at which solution becomes turbid (onset of phase separation) |\n| Turbidity / Transmittance curves | Full temperature–transmittance profiles |\n| Concentration | Polymer concentration in solvent |\n| Polymer-solvent pair | Identity of polymer and solvent |\n\n> Download from Figshare was blocked (403 Forbidden / network proxy issue). Only the README\\_dataset.md is available locally. The dataset must be downloaded manually via browser.\n\n---\n\n## 归档附带说明\n\n# 11 — Polymer Solubility Crystal16 / Figshare Dataset\n\n## Overview\nCrystal16 turbidity/transmittance data for polymer-solvent systems at various concentrations and temperatures, used for polymer solubility prediction.\n\n**Maintainer:** Brettmann group et al.\n\n**Source:** https://figshare.com/articles/dataset/Machine_Learning_Models_for_Predicting_Polymer_Solubility_in_Solvents_across_Concentrations_and_Temperatures/28017340\n\n## Data Description\nThis dataset contains experimental cloud point temperature data measured using Crystal16 instrumentation. It covers multiple polymer-solvent combinations at different concentrations and temperatures, providing ground-truth data for solubility prediction models.\n\n## Contents\n- Cloud point temperature measurements\n- Polymer-solvent combination data\n- Concentration and temperature profiles\n\n⚠️ **Note:** Download from Figshare was blocked by network proxy (403 Forbidden). Requires manual browser download.\n\n## Scale\n- 21 linear polymers\n- 61 solvents\n- 97 polymer-solvent combinations\n- 6,524 cloud point temperatures\n\n## Key Properties\nCloud point temperatures, turbidity/transmittance curves, concentration-temperature phase behavior.\n\n## Citation\nBrettmann group. \"Machine Learning Models for Predicting Polymer Solubility in Solvents across Concentrations and Temperatures.\" Figshare (2024).\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds11)。源目录：`hpc:/polymer-multi-modal/open-databases/11_Polymer-Solubility-Crystal16`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "溶解性",
+      "浊点",
+      "实验"
+    ],
+    "status": "metadata_only",
+    "source_url": "https://figshare.com/articles/dataset/Machine_Learning_Models_for_Predicting_Polymer_Solubility_in_Solvents_across_Concentrations_and_Temperatures/28017340",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/11_Polymer-Solubility-Crystal16",
+    "metadata": {
+      "directory": "11_Polymer-Solubility-Crystal16",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds11",
+      "report_date": "2026-07-29",
+      "reported_scale": "21 linear polymers · 61 solvents · 97 polymer-solvent combos · 6,524 cloud point temps",
+      "availability_note": "仅元信息：完整原始数据未收录",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "12-pppdb",
+    "name": "PPPDB",
+    "subtitle": "Polymer Phase Prediction Database",
+    "description": "聚合物相行为数据库，整理 Flory–Huggins 相互作用参数和玻璃化转变温度。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物相行为数据库，整理 Flory–Huggins 相互作用参数和玻璃化转变温度。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Polymer phase behavior & chi parameter database\n\n**Scale**：**263** χ parameter records · **212** Tg records\n\n**Data type**：Experimental Flory-Huggins χ parameters and glass transition temperatures\n\n**属性标签**：χ Parameter · Tg · Phase Behavior\n\n### Key Files\n\n*   `chi_parameters.csv` — 263 rows\n*   `tg_data.csv` — 212 rows\n\n### χ Parameters (chi\\_parameters.csv)\n\n| Column | Description |\n| --- | --- |\n| Info | Additional information / notes |\n| Compound 1 | First component (polymer or solvent) |\n| Compound 2 | Second component |\n| χ | Flory-Huggins interaction parameter |\n| χN | χ × degree of polymerization |\n| Measured at T (K) | Measurement temperature |\n| Reference | Source publication |\n\n### Tg Data (tg\\_data.csv)\n\n| Column | Description |\n| --- | --- |\n| Polymer | Polymer name |\n| Tg (K) | Glass transition temperature in Kelvin |\n| Reference | Source publication |\n\n---\n\n## 归档附带说明\n\n# 12 — Polymer Property Predictor and Database (PPPDB)\n\n## Overview\nPolymer property database and predictor focused on Flory-Huggins chi parameters and glass transition temperature, with automated literature extraction pipelines.\n\n**Maintainer:** NIST / CHiMaD / University of Chicago\n\n**Source:** http://pppdb.uchicago.edu/\n\n## Data Description\nPPPDB is an online database and prediction tool for polymer properties. Its primary focus is on Flory-Huggins interaction parameters (chi) and glass transition temperatures (Tg). It also develops automated pipelines for extracting polymer properties from scientific literature.\n\n## Contents\n- Online chi parameter database\n- Tg database\n- Web-based property prediction tools\n- Literature extraction pipeline code\n\n## Scale\n- Online chi parameter and Tg database; scale updates with new modules\n\n## Access\nWeb portal — requires browser access or API interaction. No bulk download available.\n\n## Key Properties\nFlory-Huggins chi parameters, glass transition temperature (Tg), polymer blend phase diagrams.\n\n## Citation\nPPPDB Team, University of Chicago / NIST. \"Polymer Property Predictor and Database.\" http://pppdb.uchicago.edu/\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds12)。源目录：`hpc:/polymer-multi-modal/open-databases/12_PPPDB`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "相行为",
+      "玻璃化温度",
+      "溶解性"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds12",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/12_PPPDB",
+    "metadata": {
+      "directory": "12_PPPDB",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds12",
+      "report_date": "2026-07-29",
+      "reported_scale": "263 χ parameter records · 212 Tg records",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "13-polyid",
+    "name": "PolyID",
+    "subtitle": "GNN Polymer Identification & Property Prediction",
+    "description": "用于聚合物识别与性质预测的实验表、分子描述符目录和图神经网络代码。",
+    "overview_markdown": "## 数据集介绍\n\n用于聚合物识别与性质预测的实验表、分子描述符目录和图神经网络代码。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：[GitHub](https://github.com/RadonPy/PolyID) · GNN-based polymer property prediction\n\n**Scale**：**229** experimental polymer entries · **1,823** mordred descriptor catalog entries\n\n**Data type**：Experimental property data + GNN model + molecular descriptors\n\n**Model**：PolyID GNN (graph neural network for polymer property prediction)\n\n**属性标签**：Tg · Tm · SMILES · Mordred Descriptors · GNN\n\n### Key Files\n\n*   `github_repo/data/mordred_fp_descripts.csv` — 1,823 rows × 5 cols (descriptor catalog)\n*   `github_repo/data/stereopolymer_input_nopush.csv` — 229 rows × 11 cols (experimental data)\n*   `github_repo/examples/` — 6 Jupyter notebooks\n*   `github_repo/polyid/` — Python package (GNN implementation)\n\n### Experimental Data (stereopolymer\\_input\\_nopush.csv) — 11 Columns\n\n| Column | Description |\n| --- | --- |\n| smiles\\_monomer | Monomer SMILES |\n| pm | Tacticity / persistence metric |\n| polymer\\_name | Polymer name |\n| Tg | Glass transition temperature |\n| Tm | Melting temperature |\n| Tm\\_units | Unit of Tm measurement |\n| Tg\\_units | Unit of Tg measurement |\n| monomers | Monomer identification |\n| distribution | Tacticity distribution (atactic/isotactic/syndiotactic) |\n| replicate\\_structure | Replicate structure info |\n| smiles\\_polymer | Polymer SMILES (p-SMILES) |\n\n### Mordred Descriptor Catalog (mordred\\_fp\\_descripts.csv) — 5 Columns\n\n| Column | Description |\n| --- | --- |\n| module | Descriptor module category |\n| name | Descriptor name |\n| constructor | Constructor / calculation method |\n| dimention | Descriptor dimensionality (0D/1D/2D/3D) |\n| description | Descriptor description |\n\n---\n\n## 归档附带说明\n\n# 13_PolyID - PolyID: AI for Performance-Advantaged Polymers\n\n## Source\n- Website: https://polyid.nrel.gov (currently inaccessible from China - connection reset)\n- GitHub: https://github.com/NatLabRockies/polyID (NREL)\n- Paper: Wilson et al., \"PolyID: Artificial Intelligence for Discovering Performance-Advantaged and Sustainable Polymers\", Macromolecules 2023\n  DOI: 10.1021/acs.macromol.3c00994\n\n## What was downloaded\n- Full GitHub repo clone (github_repo/)\n  - data/mordred_fp_descripts.csv (146 KB) - Mordred fingerprint descriptors\n  - data/stereopolymer_input_nopush.csv (81 KB) - Stereo polymer input data\n  - examples/ - 6 Jupyter notebooks for structure generation, model training, prediction\n  - polyid/ - Python package source code\n\n## Notes\n- PolyID is a GNN-based framework for predicting polymer properties\n- The web app (polyid.nrel.gov) hosts a larger database but is currently inaccessible\n- The GitHub repo contains the core algorithm + sample data\n- The full polymer property database used in the paper likely requires the web app\n\n\n## 检查报告更正\n\n**PolyID (13):** The \"mechanism\" column in stereopolymer\\_input refers to polymerization mechanism.\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds13)。源目录：`hpc:/polymer-multi-modal/open-databases/13_PolyID`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "机器学习",
+    "tags": [
+      "图神经网络",
+      "玻璃化温度",
+      "性质预测"
+    ],
+    "status": "available",
+    "source_url": "https://github.com/RadonPy/PolyID",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/13_PolyID",
+    "metadata": {
+      "directory": "13_PolyID",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds13",
+      "report_date": "2026-07-29",
+      "reported_scale": "229 experimental polymer entries · 1,823 mordred descriptor catalog entries",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "14-polymer-scholar",
+    "name": "Polymer-Scholar",
+    "subtitle": "NLP-Extracted Property Records",
+    "description": "从聚合物科学文献提取物性信息的在线资源。本地保留资源说明，不包含完整批量数据。",
+    "overview_markdown": "## 数据集介绍\n\n从聚合物科学文献提取物性信息的在线资源。本地保留资源说明，不包含完整批量数据。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：[polymerscholar.org](https://polymerscholar.org/) · UMass Lowell et al.\n\n**Scale**：~**130,000** abstracts · ~**300,000** material property records\n\n**Data type**：NLP-extracted property records from polymer science literature\n\n**属性标签**：NLP Extraction · Literature Mining\n\n### Description\n\nPolymer-Scholar uses natural language processing to automatically extract material property records from polymer science literature abstracts. It provides a searchable web interface for querying extracted properties, linking them back to source publications.\n\n### Expected Properties\n\n| Category | Details |\n| --- | --- |\n| Various polymer properties | Extracted from ~130K abstracts; property types depend on what was reported in source papers |\n\n> This is a web-only resource. No bulk download is available. Only the README\\_dataset.md (4 KB) is stored locally. Access requires the web portal at [polymerscholar.org](https://polymerscholar.org/).\n\n---\n\n## 归档附带说明\n\n# 14 — Polymer Scholar\n\n## Overview\nAutomated extraction of material property records from polymer literature abstracts with web search interface.\n\n**Maintainer:** University of Massachusetts Lowell et al.\n\n**Source:** https://polymerscholar.org/\n\n## Data Description\nPolymer Scholar uses natural language processing to automatically extract material property records from polymer science literature abstracts. It provides a searchable web interface for querying extracted properties, linking them back to their source publications.\n\n## Contents\n- Searchable web database of extracted property records\n- NLP extraction pipeline\n- Links to source publications\n\n## Scale\n- ~130,000 abstracts processed\n- ~300,000 material property records extracted\n\n## Access\nWeb portal — requires browser access. No bulk download available.\n\n## Key Properties\nVarious polymer properties extracted from literature (property types depend on what was reported in source papers).\n\n## Citation\nUMass Lowell. \"Polymer Scholar: Automated extraction of polymer properties from literature.\" https://polymerscholar.org/\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds14)。源目录：`hpc:/polymer-multi-modal/open-databases/14_Polymer-Scholar`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "文献数据",
+    "tags": [
+      "文献",
+      "信息提取",
+      "性质预测"
+    ],
+    "status": "metadata_only",
+    "source_url": "https://polymerscholar.org/",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/14_Polymer-Scholar",
+    "metadata": {
+      "directory": "14_Polymer-Scholar",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds14",
+      "report_date": "2026-07-29",
+      "reported_scale": "~130,000 abstracts · ~300,000 material property records",
+      "availability_note": "仅元信息：完整原始数据未收录",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "15-tropic",
+    "name": "TROPIC",
+    "subtitle": "Thermodynamics of Ring-Opening Polymerization",
+    "description": "开环聚合反应热力学数据，包含单体、反应焓、熵、自由能与上限温度。",
+    "overview_markdown": "## 数据集介绍\n\n开环聚合反应热力学数据，包含单体、反应焓、熵、自由能与上限温度。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：[polytropic.org](https://polytropic.org) · ROP thermodynamics database\n\n**Scale**：**184** monomers · **383** reactions\n\n**Data type**：Experimental thermodynamic data for ring-opening polymerization\n\n**属性标签**：ΔH · ΔS · ΔG · Ceiling Temp · Monomer · Product\n\n### Key Files\n\n*   `api_reactions_all.json` — 383 reaction entries (nested JSON)\n*   `api_monomers_extracted.json` — 184 monomer entries\n*   `reactions_flat.csv` — 383 rows × 23 cols (flattened reaction data)\n\n### Reaction Data (reactions\\_flat.csv) — 23 Columns\n\n| Column | Description |\n| --- | --- |\n| reaction\\_id | Unique reaction identifier |\n| type | ROP type |\n| monomer\\_id | Monomer identifier |\n| monomer\\_smiles | Monomer SMILES |\n| monomer\\_inchi | Monomer InChI |\n| monomer\\_molecular\\_weight | Monomer molecular weight |\n| monomer\\_functional\\_group | Functional group classification |\n| monomer\\_iupac\\_name | IUPAC name |\n| monomer\\_ring\\_size | Ring size of cyclic monomer |\n| product\\_smiles | Polymer product SMILES |\n| is\\_experimental | Experimental vs computational flag |\n| temperature | Reaction temperature |\n| medium | Reaction medium |\n| solvent | Solvent used |\n| method | Measurement method |\n| delta\\_h | Enthalpy of polymerization (ΔH) |\n| delta\\_s | Entropy of polymerization (ΔS) |\n| delta\\_h\\_std | Standard deviation of ΔH |\n| delta\\_s\\_std | Standard deviation of ΔS |\n| delta\\_g | Gibbs free energy (ΔG) |\n| ceiling\\_temperature | Ceiling temperature (Tc) |\n| year | Publication year |\n| doi | Source DOI |\n| formatted\\_reference | Formatted citation string |\n\n### Monomer Data (api\\_monomers\\_extracted.json) — Key Fields\n\n| Field | Description |\n| --- | --- |\n| monomer\\_id | Unique monomer identifier |\n| smiles | SMILES string |\n| inchi | InChI identifier |\n| molecular\\_weight | Molecular weight |\n| functional\\_group | Functional group category |\n| iupac\\_name | IUPAC name |\n| pubchem\\_cid | PubChem compound ID |\n| ring\\_size | Ring size |\n| xyz | 3D coordinates (XYZ format) |\n| svg | 2D structure (SVG) |\n\n---\n\n## 归档附带说明\n\n# TROPIC - Thermodynamics of Ring-Opening Polymerisation Informatics Collection\n\n## Overview\nTROPIC is an open-source database of experimental and computational thermodynamic parameters for ring-opening polymerization (ROP) reactions. It facilitates data-driven discovery of novel, functional polymers primed for chemical recycling.\n\n- **Website**: https://polytropic.org\n- **API**: https://api.polytropic.org\n- **GitHub**: https://github.com/virtualatoms/tropic\n- **License**: See GitHub repository\n\n## Dataset Statistics\n- **Total reactions**: 383\n- **Unique monomers**: 184\n- **Experimental reactions**: 171\n- **Computational reactions**: 212\n- **Publication year range**: 1980-2025\n\n### Reaction Types\n| Type | Count | Description |\n|------|-------|-------------|\n| ROP  | 148   | Ring-Opening Polymerization (experimental, cyclic monomers → long-chain linear polymers) |\n| ROR  | 114   | Ring-Opening Reaction (model reaction, 1 or few monomers opened to short linear chain) |\n| RER  | 101   | Ring-Expansion Reaction (computational, cyclic monomers → short cyclic polymer loops) |\n| unspecified | 7 | Unspecified type |\n| RCE  | 11    | Ring-Chain Equilibrium (experimental equilibrium between rings and polymer) |\n| MIR  | 2     | Miscellaneous/other |\n\n### Monomer Classes\n| Abbreviation | Monomer Class |\n|---|---|\n| L | Lactone |\n| CC | Cyclic Carbonate |\n| Lm | Lactam |\n| tL, tnL, dtL | Sulfur-containing Lactone Derivatives |\n| CtC, CdtC, etc. | Sulfur-containing Cyclic Carbonate Derivatives |\n\n## Files Downloaded\n\n### API Data (from https://api.polytropic.org)\n| File | Size | Description |\n|------|------|-------------|\n| api_reactions_all.json | 853 KB | All 383 reactions with full nested data (monomer, product, parameters, thermo, metadata) |\n| api_reactions_experimental.json | 391 KB | 171 experimental reactions |\n| api_reactions_computational.json | 462 KB | 212 computational reactions |\n| api_monomers_extracted.json | 224 KB | 184 unique monomers extracted from reactions (no dedicated /monomers endpoint) |\n| reactions_flat.csv | 128 KB | Flattened CSV of all 383 reactions for easy tabular access |\n\n### GitHub Raw Data (from https://github.com/virtualatoms/tropic)\n| File/Dir | Size | Description |\n|----------|------|-------------|\n| github_data/db.pkl | 3.9 MB | Pickled Python database (primary data store) |\n| github_data/input_computational.xlsx | 29 KB | Input spreadsheet for computational data |\n| github_data/input_experimental.xlsx | 37 KB | Input spreadsheet for experimental data |\n| github_data/doi_cache.sqlite | 744 KB | SQLite cache of DOI metadata |\n| github_repo/data/extrapolation/ | 51 CSV files | Van't Hoff extrapolation data per reference |\n| github_repo/data/vanthoff/ | 45 XLSX files | Raw Van't Hoff analysis data per reference |\n\n### Website Pages\n| File | Description |\n|------|-------------|\n| about_page.html | About page with methodology descriptions |\n| docs_page.html | API documentation page |\n\n### Full Repository Clone\n| Dir | Description |\n|-----|-------------|\n| github_repo/ | Full clone of virtualatoms/tropic (includes API source, web app source, data pipeline) |\n\n## Data Model\n\nEach reaction record contains:\n- **reaction_id**: Unique identifier (e.g., \"reaction-1\")\n- **type**: ROP, ROR, RER, RCE, MIR, or unspecified\n- **monomer**: {monomer_id, smiles, inchi, molecular_weight, functional_group, iupac_name, pubchem_cid, ring_size, xyz, svg}\n- **product**: {smiles, repeating_units, deg_of_poly, dispersity, n_avg_molar_mass, m_avg_molar_mass}\n- **parameters**: {is_experimental, temperature, pressure, monomer_state, polymer_state, medium, solvent, method, ...}\n- **thermo**: {delta_h, delta_s, delta_h_std, delta_s_std, delta_g, ceiling_temperature, vanthoff, extrapolation}\n- **metadata**: {year, comment, doi, url, formatted_reference, flag}\n\n## API Usage\n\nBase URL: https://api.polytropic.org\n\n### Example queries:\n```bash\n# Get all reactions\ncurl \"https://api.polytropic.org/reactions\" -H \"accept: application/json\"\n\n# Filter experimental reactions with ring size >= 5\ncurl \"https://api.polytropic.org/reactions?parameters__is_experimental=true&monomer__ring_size__gte=5\"\n\n# Filter by method\ncurl \"https://api.polytropic.org/reactions?parameters__method__in=dft,dsc\"\n```\n\n### Common Filter Parameters:\n- reaction_id, type\n- monomer__ring_size__gte, monomer__molecular_weight__lte\n- parameters__is_experimental, parameters__method__in\n- thermo__delta_h__gte\n- metadata__year__gte\n\n## Thermodynamic Principles\n\nThe ceiling temperature (Tc) is the key parameter for chemical recyclability - the temperature where polymerization and depolymerization are in equilibrium. Derived from the Dainton equation:\n\nTc = ΔHp / (ΔSp° + R·ln([M]eq))\n\n## Download Date\n2026-06-08\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds15)。源目录：`hpc:/polymer-multi-modal/open-databases/15_TROPIC`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "热力学",
+      "开环聚合",
+      "实验"
+    ],
+    "status": "available",
+    "source_url": "https://polytropic.org/",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/15_TROPIC",
+    "metadata": {
+      "directory": "15_TROPIC",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds15",
+      "report_date": "2026-07-29",
+      "reported_scale": "184 monomers · 383 reactions",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "16-nanomine",
+    "name": "NanoMine / MaterialsMine",
+    "subtitle": "Polymer Nanocomposite Database",
+    "description": "聚合物纳米复合材料数据库归档，包含材料组成、制备过程、电学、流变和微观结构记录。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物纳米复合材料数据库归档，包含材料组成、制备过程、电学、流变和微观结构记录。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Wang et al., _JOM_ 71, 3426–3434 (2019) · [nanomine.org](https://nanomine.org) / [materialsmine.org](https://materialsmine.org)\n\n**Scale**：**7,279** XML catalogs · **6,271** content JSON files (full XML data)\n\n**Data type**：Polymer nanocomposite property data (XML schema)\n\n**Model**：None locally (web portal provides visualization)\n\n**属性标签**：Mechanical · Electrical · Rheological · Microstructure · Filler\n\n### Key Files\n\n*   `xml_data/all_xml_catalogs.json` — 7,279 entries (id, title, status, isNewCuration, sequence, user)\n*   `xml_data/content/` — 6,271 JSON files with full XML data\n*   `github_repo/` — NanoMine source code, XML schema (XSD), data conversion tools (~60 MB)\n\n### XML Data Schema (from JSON content files)\n\n| Section | Contents |\n| --- | --- |\n| DATA\\_SOURCE | Citation, publication info |\n| MATERIALS / Matrix | Matrix polymer identity, properties |\n| MATERIALS / Filler | Filler type, loading, dimensions, surface treatment |\n| PROCESSING | Processing method, conditions |\n| CHARACTERIZATION | Characterization methods used |\n| PROPERTIES / Electrical | Volume resistivity, permittivity, conductivity |\n| PROPERTIES / Rheological | Dynamic viscosity, storage/loss modulus |\n| MICROSTRUCTURE | Dispersion state, morphology |\n\n> The XML schema is defined in `github_repo/nmstatic/xmlconv/PNC_schema_081218.xsd`. The data.tsv in the repo is a sample placeholder (contains city temperature data, not polymer data). Real data is accessible through the web interface at materialsmine.org after registration.\n\n---\n\n## 归档附带说明\n\n# 16_NanoMine - NanoMine / MaterialsMine\n\n## Source\n- Website: https://nanomine.org / https://materialsmine.org\n- GitHub: https://github.com/Duke-MatSci/nanomine\n- Paper: Wang et al., JOM 71, 3426-3434 (2019)\n\n## What's Included\n- `github_repo/`: NanoMine source code, XML schema (XSD), data conversion tools (~60 MB)\n  - XML schema: `nmstatic/xmlconv/PNC_schema_081218.xsd`\n  - Sample data: `nmstatic/data.tsv`\n  - Example template: `nmstatic/example.zip`, `nmstatic/master_template.zip`\n\n## Access Notes\n- The full dataset is served through the MaterialsMine web application\n- REST API at https://materialsmine.org/rest/v1/ requires admin authentication\n- SPARQL endpoint at https://materialsmine.org/api/v1/sparql also requires auth\n- To access bulk data, register at https://materialsmine.org and use the Explorer tool\n- The XML schema defines the data format for polymer nanocomposite submissions\n\n## Data Content\n- Polymer nanocomposite property data (mechanical, thermal, electrical)\n- ~10,000+ samples across polymer nanocomposite systems\n- Includes filler type, loading, matrix polymer, and measured properties\n- Data is primarily accessible through the web interface after registration\n\n\n## 检查报告更正\n\n**NanoMine (16):** `data.tsv` in repo is a placeholder (city temperatures, not polymer data). Real data is in xml\\_data/ JSON files.\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds16)。源目录：`hpc:/polymer-multi-modal/open-databases/16_NanoMine`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "纳米复合",
+      "流变",
+      "介电"
+    ],
+    "status": "available",
+    "source_url": "https://nanomine.org/",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/16_NanoMine",
+    "metadata": {
+      "directory": "16_NanoMine",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds16",
+      "report_date": "2026-07-29",
+      "reported_scale": "7,279 XML catalogs · 6,271 content JSON files (full XML data)",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "17-polymer-md-database",
+    "name": "Polymer-MD-Database",
+    "subtitle": "PolyDatabase",
+    "description": "从已发表研究整理的聚合物分子动力学模拟元信息，记录力场、温度、密度和来源论文。",
+    "overview_markdown": "## 数据集介绍\n\n从已发表研究整理的聚合物分子动力学模拟元信息，记录力场、温度、密度和来源论文。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：[polydatabase.com](https://polydatabase.com/) · Django-based searchable MD database\n\n**Scale**：**549** polymer entries from **118** research papers\n\n**Data type**：Scraped polymer MD simulation metadata from published papers\n\n**属性标签**：MD Metadata · Force Field · Temperature · Density\n\n### Key Files\n\n*   `all_polymers.json` / `all_polymers.csv` — 549 polymer entries\n*   `all_papers.json` / `all_papers.csv` — 118 paper entries\n*   `all_dois.txt` — 118 DOIs\n*   `doi_pages/` — HTML of each DOI detail page\n\n### Polymer Entry Fields\n\n| Field | Description |\n| --- | --- |\n| doi | Source publication DOI |\n| name | Polymer name |\n| col\\_1 – col\\_8 | Properties from detail page (polymer\\_type, category, structure\\_type, force\\_field, temperature, density, etc.) |\n\n### Paper Entry Fields\n\n| Field | Description |\n| --- | --- |\n| doi | Paper DOI |\n| polymer\\_count | Number of polymer studies in the paper |\n\n---\n\n## 归档附带说明\n\n# Polymer-MD-Database (PolyMD)\n\n## Source\n- Original URL: https://polymer-md-database.org (domain no longer active/resolvable as of June 2026)\n- GitHub repositories by apaudelx (Ashim Paudel, LSU Baton Rouge):\n  - https://github.com/apaudelx/PolyMD - Main extraction pipeline code\n  - https://github.com/apaudelx/polydatabase - Database building scripts\n  - https://github.com/apaudelx/polymd-chatbot - RAG chatbot with the actual dataset files\n\n## Downloaded Repositories\n\n### 1. PolyMD/ (6.7 MB)\nThe main PolyMD extraction pipeline code. Includes:\n- `src/` - Pipeline scripts:\n  - `extract_doi_from_keywords.py` - DOI extraction from Crossref API\n  - `fetch_metadata_from_doi.py` - Metadata retrieval from DOIs\n  - `one_shot_classifier.py` - Abstract classification for MD-simulation relevance\n  - `prompt_based_extraction.py` - LLM-based property extraction (Perplexity API)\n  - `verify_extracted_data.py` - Data verification using GPT and DeepSeek\n- `analysis/` - R scripts for publication plots\n- `helpers/` - PDF processing utilities\n\n### 2. polydatabase/ (216 KB)\nSimplified version of the database scripts with requirements.txt.\n\n### 3. polymd-chatbot/ (4.3 MB) - **Contains the actual dataset**\n- `data/polymd_dataset.xlsx` (69 KB) - **Primary dataset**: 1,125 records of polymer MD properties\n  - 391 unique polymers\n  - 174 unique force fields\n  - 6 properties: density (442), glass_transition_temp (223), youngs_modulus (194), radius_gyration (161), diffusion_coefficient (87), viscosity (18)\n  - 198 unique source DOIs\n  - Columns: Database Id, Polymer Name, Force Field, Property, Value, Extra Information, DOI\n- `data/198_paper_doi_title_abstract.xlsx` (125 KB) - Paper metadata for 198 source papers\n- `data/polymer_chunks.json` (1.5 MB) - Property-level chunks for RAG\n- `data/property_chunks.csv` (704 KB) - Processed property chunks\n- `data/paper_chunks.csv` (447 KB) - Paper-level chunks for RAG\n- `data/golden_set.jsonl` (3 KB) - Evaluation golden set\n- `polymd_benchmark_complete_kit/` - 195-question benchmark with golden set and evaluation scripts\n- `src/` - RAG chatbot source code (Streamlit + OpenAI + ChromaDB)\n- `scripts/` - Data processing and vector DB build scripts\n\n## Dataset Statistics\n- **1,125 polymer property records** from **198 papers**\n- **391 unique polymers** (top: Polyethylene, Polystyrene, PET, PMMA, Polybutadiene)\n- **174 unique force fields** (top: COMPASS, GAFF, OPLS-AA, DREIDING, CHARMM)\n- **6 properties studied**: density, glass transition temperature, Young's modulus, radius of gyration, diffusion coefficient, viscosity\n- Properties extracted from literature using LLM-based pipeline (Perplexity sonar model)\n- Data verified using GPT-4o-mini and DeepSeek with unit conversion checks\n\n## Key Data Files\n| File | Size | Description |\n|------|------|-------------|\n| polymd-chatbot/data/polymd_dataset.xlsx | 69 KB | Main dataset (1,125 records) |\n| polymd-chatbot/data/198_paper_doi_title_abstract.xlsx | 125 KB | Source paper metadata |\n| polymd-chatbot/data/polymer_chunks.json | 1.5 MB | RAG-ready property chunks |\n| polymd-chatbot/data/property_chunks.csv | 704 KB | Property chunks CSV |\n| polymd-chatbot/data/paper_chunks.csv | 447 KB | Paper chunks CSV |\n| polymd-chatbot/polymd_benchmark_complete_kit/data/polymd_benchmark_golden_set.jsonl | 262 KB | 195-question benchmark |\n\n## Notes\n- The domain polymer-md-database.org is no longer resolvable (NXDOMAIN) as of June 2026\n- All data was retrieved from the author's GitHub repositories (github.com/apaudelx)\n- The dataset was built using an automated LLM-based extraction pipeline\n- Data covers polymer MD simulation properties extracted from 198 scientific papers\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds17)。源目录：`hpc:/polymer-multi-modal/open-databases/17_Polymer-MD-Database`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "文献数据",
+    "tags": [
+      "文献",
+      "分子动力学",
+      "力场"
+    ],
+    "status": "available",
+    "source_url": "https://polydatabase.com/",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/17_Polymer-MD-Database",
+    "metadata": {
+      "directory": "17_Polymer-MD-Database",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds17",
+      "report_date": "2026-07-29",
+      "reported_scale": "549 polymer entries from 118 research papers",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "18-htp-md",
+    "name": "HTP-MD",
+    "subtitle": "High Throughput Polymer MD Simulations",
+    "description": "高通量聚合物电解质模拟资源。本地只有入口与说明，原始大规模轨迹需源站授权获取。",
+    "overview_markdown": "## 数据集介绍\n\n高通量聚合物电解质模拟资源。本地只有入口与说明，原始大规模轨迹需源站授权获取。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Xie et al., _APL Mach. Learn._ 1(4): 046108 (2023) · [htpmd.matr.io](https://www.htpmd.matr.io/) / [data.matr.io/htp](https://data.matr.io/htp/)\n\n**Scale**：**5,962** polymer-salt systems · ~**5.7 TB** total data\n\n**Data type**：Raw MD trajectories (LAMMPS) + extracted properties\n\n**属性标签**：Ionic Conductivity · Diffusion · Tg · ML Predictions\n\n### Available Properties (from README)\n\n| Property | Description |\n| --- | --- |\n| Raw MD trajectories | LAMMPS format trajectory files |\n| Ionic conductivity | Li-ion transport in polymer electrolytes |\n| Diffusion coefficients | Li⁺ and TFSI⁻ diffusion |\n| Glass transition temperature | Tg from density vs. temperature |\n| ML-predicted properties | Properties from ML models trained on MD data |\n\n> Requires AWS Cognito authentication (registration at htpmd.matr.io). Only 12 KB of HTML landing pages are stored locally. The full ~5.7 TB dataset must be accessed after registration via the data portal.\n\n---\n\n## 归档附带说明\n\n# 18_HTP-MD - High Throughput Polymer MD Simulations\n\n## Source\n- Web app: https://www.htpmd.matr.io/\n- Data portal: https://data.matr.io/htp/\n- Paper: Xie et al., APL Mach. Learn. 1(4): 046108 (2023)\n\n## What's Included\n- `htpmd_app.html`: Landing page HTML (reference)\n- `index.html`: Data portal page HTML (reference)\n\n## Access Notes\n- HTP-MD uses AWS Cognito authentication (userPoolId: us-east-1_bLHpPO2vu)\n- Register at https://www.htpmd.matr.io/ to access data\n- Total dataset: 5,962 polymer-salt systems with MD trajectories (~5.7 TB)\n- Focus: Li-TFSI salt polymer electrolytes for battery applications\n- The dataset is too large for full download; selective download recommended after registration\n\n## Data Content (available after login)\n- Raw MD trajectories (LAMMPS format)\n- Extracted properties: ionic conductivity, diffusion coefficients, glass transition temperature\n- Predicted properties from ML models\n- 5,962 polymer-salt systems spanning diverse polymer backbones\n\n## Citation\nTian Xie, Ha-Kyung Kwon, Daniel Schweigert, Sheng Gong, Arthur France-Lanord,\nArash Khajeh, Emily Crabb, Michael Puzon, Chris Fajardo, Will Powelson,\nYang Shao-Horn, Jeffrey C. Grossman. A cloud platform for sharing and automated\nanalysis of raw data from high throughput polymer MD simulations.\nAPL Mach. Learn. 1(4): 046108, 2023.\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds18)。源目录：`hpc:/polymer-multi-modal/open-databases/18_HTP-MD`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "分子动力学",
+    "tags": [
+      "电解质",
+      "离子电导",
+      "分子动力学"
+    ],
+    "status": "metadata_only",
+    "source_url": "https://www.htpmd.matr.io/",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/18_HTP-MD",
+    "metadata": {
+      "directory": "18_HTP-MD",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds18",
+      "report_date": "2026-07-29",
+      "reported_scale": "5,962 polymer-salt systems · ~5.7 TB total data",
+      "availability_note": "仅元信息：完整原始数据未收录",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "19-opoly26",
+    "name": "OPoly26",
+    "subtitle": "ML Interatomic Potential Training Data",
+    "description": "用于机器学习原子间势的聚合物构型数据，包含原子位置、能量、力、应力与电子性质。",
+    "overview_markdown": "## 数据集介绍\n\n用于机器学习原子间势的聚合物构型数据，包含原子位置、能量、力、应力与电子性质。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Bishi et al., _Scientific Data_ 11, 1167 (2024) · [HuggingFace](https://huggingface.co/datasets/colabfit/OPoly26-train)\n\n**Scale**：**6,104,876** configurations · **~1.125B** atomic sites · **25** elements · ~**38 GB** train + **1.2 GB** val\n\n**Data type**：DFT-calculated atomic configurations for ML interatomic potentials (ColabFit Exchange format)\n\n**Model**：Intended for training ML-IAPs (e.g., NequIP, MACE, Allegro)\n\n**DFT Method**：B97M-V/def2-SVP with ORCA\n\n**属性标签**：DFT · Energies · Forces · Stress · Band Gap · Atomic Positions · Parquet · ML-IAP\n\n### Key Files\n\n*   `OPoly26-train/ds.parquet` — Dataset metadata (1 row × 33 cols)\n*   `OPoly26-train/co/co_0.parquet` through `co_15.parquet` — Configuration data (16 files, ~38 GB, 381,229 rows each × 40 cols)\n*   `OPoly26-val/ds.parquet` — Validation metadata (1 row × 33 cols)\n*   `OPoly26-val/co/co_0.parquet` — Validation configurations (~1.2 GB, 210,325 rows × 40 cols)\n*   `README.md` — Original HuggingFace dataset README\n\n### ds.parquet Schema (33 columns — dataset-level metadata)\n\n| Column | Type | Description |\n| --- | --- | --- |\n| id | string | Dataset identifier |\n| hash | string | Content hash |\n| name | string | Dataset name |\n| last\\_modified | timestamp | Last modification time |\n| nconfigurations | int64 | 6,104,876 (train) / 210,325 (val) |\n| nproperty\\_objects | int64 | 6,108,131 (train) |\n| nsites | int64 | ~1.125 billion atomic sites |\n| nelements | int64 | 25 unique elements |\n| elements | list\\[string\\] | Element symbols present |\n| total\\_elements\\_ratios | struct | Overall element composition ratios |\n| nperiodic\\_dimensions | int64 | Periodic boundary dimensionality |\n| dimension\\_types | list\\[int\\] | Periodic/non-periodic flags |\n| energy\\_count / \\_mean / \\_variance | int64 / float / float | Energy statistics |\n| atomic\\_forces\\_count | int64 | Number of force entries |\n| cauchy\\_stress\\_count | int64 | Number of stress entries |\n| electronic\\_band\\_gap\\_count | int64 | Number of band gap entries |\n| authors | string | Dataset authors |\n| description | string | Dataset description |\n| doi | string | Publication DOI |\n| methods | string | DFT B97M-V/def2-SVP with ORCA |\n| software | string | ORCA |\n\n### co/\\*.parquet Schema (40 columns — per-configuration data)\n\n| Column | Type | Description |\n| --- | --- | --- |\n| property\\_id / property\\_hash | string | Property entry identifiers |\n| last\\_modified | timestamp | Last modification time |\n| dataset\\_id | string | Link to ds.parquet |\n| multiplicity | int64 | Spin multiplicity |\n| software / method | string | ORCA / B97M-V/def2-SVP |\n| energy | float64 | DFT total energy |\n| atomic\\_forces | list\\[list\\[double\\]\\] | Per-atom force vectors (3N) |\n| cauchy\\_stress | list\\[list\\[double\\]\\] | Stress tensor (3×3) |\n| cauchy\\_stress\\_volume\\_normalized | list\\[list\\[double\\]\\] | Volume-normalized stress |\n| electronic\\_band\\_gap | float64 | Electronic band gap energy |\n| electronic\\_band\\_gap\\_type | string | Band gap type (direct/indirect) |\n| formation\\_energy | float64 | Formation energy per atom |\n| adsorption\\_energy | float64 | Adsorption energy |\n| atomization\\_energy | float64 | Atomization energy |\n| max\\_force\\_norm / mean\\_force\\_norm | float64 | Force convergence metrics |\n| energy\\_above\\_hull | float64 | Thermodynamic stability |\n| configuration\\_id / configuration\\_hash | string | Configuration identifiers |\n| structure\\_hash | string | Structure fingerprint |\n| cell | list\\[list\\[double\\]\\] | Lattice vectors (3×3 Å) |\n| positions | list\\[list\\[double\\]\\] | Atomic positions (N×3 Å) |\n| pbc | list\\[bool\\] | Periodic boundary conditions |\n| chemical\\_formula\\_hill / reduced / anonymous | string | Chemical formula variants |\n| elements / elements\\_ratios | list / struct | Element composition |\n| atomic\\_numbers | list\\[int\\] | Atomic numbers per site |\n| nsites / nelements | int64 | Structure statistics |\n| nperiodic\\_dimensions / dimension\\_types | int64 / list\\[int\\] | Periodicity info |\n| names / labels / metadata | string / list / struct | Configuration annotations |\n| has\\_forces / has\\_stress | bool | Whether forces/stress present |\n| element\\_filter | bool | Element filter flag |\n\n> No root-level duplicate files exist — the root directory contains only train/, val/, README files, and .cache/.gitattributes. The earlier claim of ~23 GB recoverable from root-level duplicates was incorrect.\n\n---\n\n## 归档附带说明\n\n---\nconfigs:\n- config_name: default\n  data_files: \"co/*.parquet\"\n- config_name: info\n  data_files: \"ds.parquet\"\nlicense: other\ntags:\n- molecular dynamics\n- mlip\n- interatomic potential\npretty_name: OPoly26-train\n---\n### <details><summary>Cite this dataset </summary>Levine, D. S., Liesen, N., Chua, L., Diffenderfer, J., Ingolfsson, H. I., Kroonblawd, M. P., Kumar, N., Maiti, A., Mohottalalage, S. S., Shuaibi, M., Essen, B. V., Wood, B. M., Zitnick, C. L., Blau, S. M., and Antoniuk, E. R. _OPoly26-train_. ColabFit, 2025. https://doi.org/None</details>  \n#### This dataset has been curated and formatted for the ColabFit Exchange  \n#### This dataset is also available on the ColabFit Exchange:  \nhttps://materials.colabfit.org/id/DS_wfekwbgncjd3_0  \n#### Visit the ColabFit Exchange to search additional datasets by author, description, element content and more.  \nhttps://materials.colabfit.org\n<br><hr>  \n# Dataset  Name  \nOPoly26-train  \n### Description  \nTraining set of the Open Polymers 2026 (OPoly26) dataset. OPoly26 contains over 6.57 million density functional theory (DFT) calculations on cluster fragments of up to 360 atoms derived from polymeric systems, comprising over 1.2 billion total atoms. The dataset encompasses variations in monomer composition, polymerization degree, chain architectures, and solvation environments to improve machine learning model performance for polymer property prediction. Calculations were performed at the B97M-V/def2-SVP level of theory using ORCA.  \n### Dataset authors  \nDaniel S. Levine, Nicholas Liesen, Lauren Chua, James Diffenderfer, Helgi I. Ingolfsson, Matthew P. Kroonblawd, Nitesh Kumar, Amitesh Maiti, Supun S. Mohottalalage, Muhammed Shuaibi, Brian Van Essen, Brandon M. Wood, C. Lawrence Zitnick, Samuel M. Blau, Evan R. Antoniuk  \n### Publication  \nhttps://doi.org/10.48550/arXiv.2512.23117  \n### Original data link  \nhttps://huggingface.co/facebook/OMol25  \n### License  \nFAIR Chemistry License  \n### Number of unique molecular configurations  \n6104876  \n### Number of atoms  \n1125111811  \n### Elements included  \nAl, B, Br, C, Ca, Cl, Co, Cs, Cu, F, Fe, H, I, K, La, Li, Mg, N, Na, Ni, O, P, S, Sr, Zn  \n### Properties included  \nenergy, atomic forces  \n<br>\n<hr>  \n\n# Usage  \n- `ds.parquet` : Aggregated dataset information.  \n- `co/` directory: Configuration rows each include a structure, calculated properties, and metadata.  \n- `cs/` directory : Configuration sets are subsets of configurations grouped by some common characteristic. If `cs/` does not exist, no configurations sets have been defined for this dataset.  \n- `cs_co_map/` directory : The mapping of configurations to configuration sets (if defined).  \n<br>\n#### ColabFit Exchange documentation includes descriptions of content and example code for parsing parquet files:  \n- [Parquet parsing: example code](https://materials.colabfit.org/docs/how_to_use_parquet)  \n- [Dataset info schema](https://materials.colabfit.org/docs/dataset_schema)  \n- [Configuration schema](https://materials.colabfit.org/docs/configuration_schema)  \n- [Configuration set schema](https://materials.colabfit.org/docs/configuration_set_schema)  \n- [Configuration set to configuration mapping schema](https://materials.colabfit.org/docs/cs_co_mapping_schema)  \n\n\n## 检查报告更正\n\n**OPoly26 (19):** Root-level duplicate claim was incorrect — no root-level `co/` or `ds.parquet` duplicates exist. Only train/ and val/ directories at root.\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds19)。源目录：`hpc:/polymer-multi-modal/open-databases/19_OPoly26`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "量子化学",
+    "tags": [
+      "量子化学",
+      "原子间势",
+      "Parquet"
+    ],
+    "status": "available",
+    "source_url": "https://huggingface.co/datasets/colabfit/OPoly26-train",
+    "license": "以原始数据集许可为准",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": true,
+    "source_path": "/polymer-multi-modal/open-databases/19_OPoly26",
+    "metadata": {
+      "directory": "19_OPoly26",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds19",
+      "report_date": "2026-07-29",
+      "reported_scale": "6,104,876 configurations · ~1.125B atomic sites · 25 elements · ~38 GB train + 1.2 GB val",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "20-openpoly",
+    "name": "OpenPoly",
+    "subtitle": "Curated Multi-property Polymer Database",
+    "description": "融合文献实验数据、量子化学计算与机器学习预测的多物性聚合物数据库。",
+    "overview_markdown": "## 数据集介绍\n\n融合文献实验数据、量子化学计算与机器学习预测的多物性聚合物数据库。\n\n> 以下规模与字段说明引自 2026-07-29 的检查报告；页面顶部文件数与存储量以本次实际归档为准。来源报告中的“Complete”表示当时的归档状态，不代表源数据库的完整覆盖。\n\n**Source**：Wang et al., _Chinese Journal of Polymer Science_ 43, 1749–1760 (2025) · [Database](https://cleanenergymaterials.cn/polymer/polymer_database/experiment_polymer_database) · [Benchmark code](https://github.com/WangGroupFDU/Openpoly_benchmark)\n\n**Scale**：**13,140** experimental records (756 unique polymer names) · **10,519** calculated monomers · **1,000** calculated polymers · **213,581** ML-predicted polymers\n\n**Data type**：Literature-curated experimental properties + DFT calculations + large-scale ML predictions\n\n**License**：CC BY 4.0 (stated in the publication)\n\n**属性标签**：Tg / Tm / Td · Mechanical · Dielectric · Band Gap · Gas Transport · DFT / Redox · PSMILES · ML Predictions\n\n### Key Files\n\n*   `experiment_polymer_data.xlsx` — 13,140 rows × 54 columns: identifiers, PSMILES, 50 experimental property fields, and references\n*   `calculated_monomer_data.xlsx` — 10,519 rows × 45 columns: monomer structures, redox/electronic/thermochemical properties, and seven solvent free energies\n*   `calculated_polymer_data.xlsx` — 1,000 rows × 23 columns: reactants, reaction type, PSMILES/SMILES, and DFT-derived polymer properties\n*   `ml_polymer_data.csv` — 213,581 rows × 10 columns: reactants, generated polymer SMILES, reaction class, and five predicted properties\n*   `Paper/` — publication PDF and extracted Markdown/JSON supporting files\n\n### Data Tables\n\n| Table | Structures | Property Coverage | Provenance |\n| --- | --- | --- | --- |\n| Experimental polymers | PSMILES; 756 unique names | Thermal, mechanical, dielectric, optical, permeability/diffusivity/solubility, surface and water-response properties | 7,435 distinct reference strings |\n| Calculated monomers | SMILES; monomer reaction class | HOMO/LUMO, gap, dipole, redox potentials, IP/EA, conceptual-DFT descriptors, thermochemistry, solvation free energies | ORCA; B3LYP geometry/frequency + ωB97M-V energy |\n| Calculated polymers | Two reactants + PSMILES + capped SMILES | Energy, polarizability, HOMO/LUMO, gap, dipole, Gibbs energy, enthalpy and entropy | ORCA; B3LYP geometry/frequency + ωB97M-V energy |\n| ML polymer library | Two reactants + polymer SMILES | Predicted Tg, Tm, tensile strength, Young's modulus and total dielectric constant | 213,581 generated structures |\n\n### Publication Context\n\nThe paper describes a manually curated benchmark of **3,985 unique polymer–property pairs across 26 experimental properties**, built from roughly 284,902 raw records and standardized homopolymer repeat units. It benchmarks four encodings and eight models (XGBoost, MLP, GCN, GAT, PolyBERT, UniMol2, SphereNet and TabPFN). The archived experimental spreadsheet is a broader export with 13,140 rows and 50 property columns, so the archive preserves both the distributed files and the publication's benchmark figures.\n\n> Experimental coverage is sparse—most rows populate only a subset of the 50 property fields. Structures use wildcard attachment points in PSMILES. The dataset and benchmark are especially useful for multi-property learning, low-data evaluation, and screening polymers for dielectric and membrane applications.\n\n---\n\n## 归档附带说明\n\n# 20_OpenPoly - OpenPoly: Multi-property Polymer Database\n\n## Source\n\n- Database: https://cleanenergymaterials.cn/polymer/polymer_database/experiment_polymer_database\n- Benchmark code: https://github.com/WangGroupFDU/Openpoly_benchmark\n- Paper: Wang, J. F.; Sun, Y. B.; Chen, Q. T.; Ji, F. F.; Song, Y. Y.; Ruan, M. Y.; Wang, Y. *OpenPoly: A Polymer Database Empowering Benchmarking and Multi-property Predictions*. Chinese Journal of Polymer Science 43, 1749–1760 (2025).\n- License: CC BY 4.0 (as stated in the paper)\n\n## What's Included\n\n- `experiment_polymer_data.xlsx` — 13,140 polymer records (756 unique names) × 54 columns. Includes PSMILES, 50 experimental property columns, and source references.\n- `calculated_monomer_data.xlsx` — 10,519 monomers × 45 columns. Includes SMILES, monomer type, redox/electronic/thermochemical properties, solvent free energies, software, and theory level.\n- `calculated_polymer_data.xlsx` — 1,000 polymers × 23 columns. Includes reactants, PSMILES/SMILES, reaction type, electronic and thermochemical properties, software, and theory level.\n- `ml_polymer_data.csv` — 213,581 generated polymers × 10 columns. Includes two reactants, polymer SMILES, reaction type, and five predicted properties.\n- `Paper/` — publication PDF plus extracted Markdown/JSON supporting files.\n\n## Property Coverage\n\n- Thermal: Tg, Tm, Td, crystallization temperature, lower/upper critical solution temperatures, and thermal conductivity.\n- Mechanical: tensile, compressive, flexural and impact strength; Young's modulus; hardness; elongation at break.\n- Dielectric/electronic/optical: band gaps, dielectric constants, HOMO/LUMO, electron affinity, ionization energy, refractive index, dipole and polarizability.\n- Transport and interfacial: CH4, CO2, H2, He, N2, O2, and methanol permeability; gas diffusivity and solubility; water uptake, swelling, and contact angle.\n- Quantum chemistry: total and Gibbs energies, enthalpy, entropy, redox potentials, conceptual-DFT descriptors, and solvation free energies.\n- ML predictions: Tg, Tm, tensile strength, Young's modulus, and total dielectric constant for 213,581 generated polymers.\n\n## Notes\n\n- The accompanying paper describes the manually curated benchmark as 3,985 unique polymer-property pairs across 26 experimental properties. The archived spreadsheet is a broader 13,140-row export with 50 property columns; both figures are retained here because they describe different representations/releases.\n- Experimental coverage is sparse: each row generally contains only a subset of the available property columns.\n- Polymer structures use PSMILES with wildcard attachment points.\n\n\n---\n\n## 来源与归档\n\n[查看原始检查报告](http://10.26.15.53:18800/polymer-databases-report.html#ds20)。源目录：`hpc:/polymer-multi-modal/open-databases/20_OpenPoly`。文件保持原始格式；压缩包未自动解压。原始文件和处理后数据分别收录，避免混淆。\n",
+    "category": "实验数据",
+    "tags": [
+      "多物性",
+      "实验",
+      "量子化学"
+    ],
+    "status": "available",
+    "source_url": "https://cleanenergymaterials.cn/polymer/polymer_database/experiment_polymer_database",
+    "license": "CC BY 4.0（据来源报告）",
+    "owner": "课题组 · 开放数据归档",
+    "version": "1",
+    "featured": true,
+    "source_path": "/polymer-multi-modal/open-databases/20_OpenPoly",
+    "metadata": {
+      "directory": "20_OpenPoly",
+      "report_url": "http://10.26.15.53:18800/polymer-databases-report.html#ds20",
+      "report_date": "2026-07-29",
+      "reported_scale": "13,140 experimental records (756 unique polymer names) · 10,519 calculated monomers · 1,000 calculated polymers · 213,581 ML-predicted polymers",
+      "availability_note": "已归档本地现有文件；不保证覆盖源数据库全部内容",
+      "collection": "开放聚合物数据"
+    }
+  },
+  {
+    "slug": "21-qme14s",
+    "name": "QMe14S",
+    "subtitle": "课题组归档",
+    "description": "源目录已建立，但实际为空，尚无数据文件可下载。",
+    "overview_markdown": "## 数据集介绍\n\n源目录已建立，但实际为空，尚无数据文件可下载。\n\n此目录不在 2026-07-29 的 20 项检查报告中，于本次归档时发现。内容范围以实际文件为准。\n\n尚未提供完整的数据说明。请结合文件名、批次记录和源目录核实处理方法与用途。\n\n## 来源\n\n源目录：`/polymer-multi-modal/open-databases/21_QMe14S`。",
+    "category": "量子化学",
+    "tags": [
+      "待补充"
+    ],
+    "status": "metadata_only",
+    "source_url": "",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/21_QMe14S",
+    "metadata": {
+      "directory": "21_QMe14S",
+      "collection": "开放聚合物数据",
+      "availability_note": "空目录，未收录数据文件"
+    }
+  },
+  {
+    "slug": "22-polybench26",
+    "name": "PolyBench26",
+    "subtitle": "Polymer Property Prediction Benchmark",
+    "description": "聚合物物性预测开放基准，包含来源数据、结构表示、划分索引、模型代码和已归档实验结果。",
+    "overview_markdown": "## 数据集介绍\n\n聚合物物性预测开放基准，包含来源数据、结构表示、划分索引、模型代码和已归档实验结果。\n\n此目录不在 2026-07-29 的 20 项检查报告中，于本次归档时发现。内容范围以实际文件为准。\n\n# PolyBench26 paper dataset collection\n\nPaper: Learsch et al., *An open benchmark for machine learning-based polymer property prediction*, arXiv:2609.27036v1 (22 September 2026), https://arxiv.org/abs/2609.27036.\n\nDestination: `hpc:/polymer-multi-modal/open-databases/22_PolyBench26/`.\n\n## Contents\n\n- `PolymerBenchmark2026/`: official benchmark snapshot with all compact source inputs, scripts, published five-fold scaling indices, Task 3 complexity data, Task 4 transfer data, and generated PSMILES and weighted PSMILES property tables. Git metadata and local Python environments are omitted.\n- `upstream/VIPEA/`: original coleygroup/polymer-chemprop-data snapshot, including source tables, structures and splits.\n- `upstream/polyVERSE/`: original Ramprasad-Group/polyVERSE snapshot, retaining the electron-affinity and ionization-energy subsets used here and other upstream properties.\n- `upstream/LAMALAB_CURATED_Tg_structured.csv`: original PolyMetriX v1 Zenodo table, with release metadata in `polymetrix-record.json`. The exact compact Tg input distributed by PolyBench26 is separately retained in the benchmark snapshot.\n- `paper.pdf` and `paper.txt`: requested paper and extracted text, including supporting information.\n- `dataset_inventory.json`: source revisions, row counts and validation details.\n- `SHA256SUMS`: SHA-256 checksums for all delivered files except the checksum manifest itself.\n\n## Datasets identified in the paper\n\n| Source | Properties used | Paper counts |\n|---|---|---|\n| PolyMetriX | Experimental glass-transition temperature | 7,362 homopolymers |\n| polyVERSE | Electron affinity and ionization potential | 368 and 370 homopolymers |\n| VIPEA | Electron affinity and ionization potential | 42,966 copolymers per property: alternating, random and block |\n| OPoly26 / PolyBench26 curation | Density, refractive index, constant-pressure heat capacity, quantum-corrected constant-volume heat capacity, radius of gyration | 155,930 property values from 38,933 selected approximately 5,000-atom simulation cells |\n\nReleased counts and units are preserved as supplied. The compact PolyMetriX input has 7,367 rows, whereas Table 1 reports 7,362. The curated OPoly26 input includes both small and approximately 5,000-atom systems and therefore has more records than the paper's selected subset. Generated `MD_5000` tables are the large-cell subset; `MD_300` tables are also retained. Check units against actual column names and processing scripts: for example `Tg_K` is in kelvin, while Table 1 reports Celsius. No manual filtering or conversion was applied to force agreement with the manuscript.\n\n## Access limitations\n\n1. **PoLyInfo validation measurements are not included.** Figures S3–S6 compare density, refractive index and heat capacity against experiment; Methods explicitly identifies PoLyInfo for heat capacity. The repository excludes PoLyInfo and derivatives and does not publish underlying validation records. Obtain authorized access and the authors' exact comparison selection for full reconstruction.\n2. **Original OPoly26 raw simulation trajectories and raw Cv calculation inputs are not included.** The authors identify bundled `Cleaned_OMersBench_v3_final.jsonl` as the public reproducibility boundary. It includes the novel Cv property values and suffices for the released property benchmark. The pinned upstream host https://huggingface.co/facebook/OMol25 at revision `47146a3ac4a3451741993a1605ca1b1050c6b9bc` returns `403 GatedRepo` through the accessible mirror; direct Hugging Face access fails from this environment. Raw Cv calculation inputs are explicitly excluded from the public repository.\n3. The existing HPC directory `/polymer-multi-modal/open-databases/19_OPoly26/` contains approximately 44 GB of ColabFit train/validation configurations with energies and forces. This is a related existing holding, not verified to contain the specific trajectories used here. Its original card identifies the same OPoly26 paper; its local summary has inconsistent bibliographic descriptions, so prefer the original card.\n4. RDKit descriptors and polyBERT embeddings are optional generated features, not separately downloadable source datasets. Generation code is retained; this collection materializes base PSMILES and weighted PSMILES tables only. The external polyBERT model is not included. The planned independent hidden leaderboard test set is not part of the public release.\n\nOpenPoly, PI1M, Open Macromolecular Genome and other background references are not identified as benchmark inputs and are not duplicated here.\n\n## Attribution and licenses\n\nRetain the benchmark's `DATA_PROVENANCE.md`, `LICENSE`, `NOTICE`, and `THIRD_PARTY_LICENSES/`. VIPEA is MIT-licensed. PolyMetriX data and the benchmark's OPoly26 curated input are documented as Creative Commons Attribution 4.0. polyVERSE data and derivatives use the Georgia Tech Research Corporation General Public Use License Agreement, distinct from the benchmark software's MIT license. Original raw OPoly26 resources may have separate terms; do not infer their terms from the curated benchmark input.\n\nNo model training or paid prediction calls were performed.\n\n\n## 来源\n\n源目录：`/polymer-multi-modal/open-databases/22_PolyBench26`。",
+    "category": "机器学习",
+    "tags": [
+      "基准评测",
+      "性质预测",
+      "机器学习"
+    ],
+    "status": "available",
+    "source_url": "https://arxiv.org/abs/2609.27036",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/22_PolyBench26",
+    "metadata": {
+      "directory": "22_PolyBench26",
+      "collection": "开放聚合物数据",
+      "availability_note": "现有目录文件归档"
+    }
+  },
+  {
+    "slug": "processed-data",
+    "name": "Processed Data · 处理后数据",
+    "subtitle": "课题组归档",
+    "description": "按原始数据库组织的数据处理产物，保留已有文件与目录结构。",
+    "overview_markdown": "## 数据集介绍\n\n按原始数据库组织的数据处理产物，保留已有文件与目录结构。\n\n此目录不在 2026-07-29 的 20 项检查报告中，于本次归档时发现。内容范围以实际文件为准。\n\n尚未提供完整的数据说明。请结合文件名、批次记录和源目录核实处理方法与用途。\n\n## 来源\n\n源目录：`/polymer-multi-modal/open-databases/Processed_data`。",
+    "category": "衍生数据",
+    "tags": [
+      "数据处理",
+      "衍生数据"
+    ],
+    "status": "available",
+    "source_url": "",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/Processed_data",
+    "metadata": {
+      "directory": "Processed_data",
+      "collection": "课题组处理产物",
+      "availability_note": "现有目录文件归档"
+    }
+  },
+  {
+    "slug": "repaired-data",
+    "name": "Repaired Data · 修复数据",
+    "subtitle": "课题组归档",
+    "description": "现有修复批次的归档。修复操作和原始来源以批次中的记录为准。",
+    "overview_markdown": "## 数据集介绍\n\n现有修复批次的归档。修复操作和原始来源以批次中的记录为准。\n\n此目录不在 2026-07-29 的 20 项检查报告中，于本次归档时发现。内容范围以实际文件为准。\n\n尚未提供完整的数据说明。请结合文件名、批次记录和源目录核实处理方法与用途。\n\n## 来源\n\n源目录：`/polymer-multi-modal/open-databases/Repaired_data`。",
+    "category": "衍生数据",
+    "tags": [
+      "数据修复",
+      "衍生数据"
+    ],
+    "status": "available",
+    "source_url": "",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/Repaired_data",
+    "metadata": {
+      "directory": "Repaired_data",
+      "collection": "课题组处理产物",
+      "availability_note": "现有目录文件归档"
+    }
+  },
+  {
+    "slug": "standardized-data",
+    "name": "Standardized Data · 标准化数据",
+    "subtitle": "课题组归档",
+    "description": "多阶段标准化处理结果，保留阶段目录、数据与说明文件。",
+    "overview_markdown": "## 数据集介绍\n\n多阶段标准化处理结果，保留阶段目录、数据与说明文件。\n\n此目录不在 2026-07-29 的 20 项检查报告中，于本次归档时发现。内容范围以实际文件为准。\n\n尚未提供完整的数据说明。请结合文件名、批次记录和源目录核实处理方法与用途。\n\n## 来源\n\n源目录：`/polymer-multi-modal/open-databases/Standardized_data`。",
+    "category": "衍生数据",
+    "tags": [
+      "标准化",
+      "衍生数据"
+    ],
+    "status": "available",
+    "source_url": "",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases/Standardized_data",
+    "metadata": {
+      "directory": "Standardized_data",
+      "collection": "课题组处理产物",
+      "availability_note": "现有目录文件归档"
+    }
+  },
+  {
+    "slug": "archive-documentation",
+    "name": "Archive Documentation · 总体说明",
+    "subtitle": "数据源清单与归档说明",
+    "description": "本批开放数据库的总体说明、数据源清单和已有数据库结构方案。",
+    "overview_markdown": "# Polymer-Databases — 聚合物计算数据统一仓库\n\n> 20 个聚合物相关数据库的本地归档，涵盖结构生成、量子化学计算、分子动力学模拟、物性预测、溶解性、热力学、纳米复合等方向。\n\n## 数据集总览\n\n| # | 名称 | 规模 | 聚合物表示 | 核心物性 | 数据格式 |\n|---|------|------|-----------|---------|---------|\n| 01 | RadonPy | ~1 K | p-SMILES | 密度, Rg, 自扩散, Cp, Tg, 介电, 热导等 15 种 MD 属性 | CSV |\n| 02 | PI1M | ~1 M | p-SMILES | 纯结构库 + SA Score | CSV |\n| 03 | SMiPoly | ~1 M | p-SMILES | 可合成聚合物虚拟库（17 种反应类型） | CSV |\n| 04 | PolyUniverse | ~1 亿 | SMILES | 预训练 DNN 预测 Tg / Gas / YM | CSV + pickle |\n| 05 | OMG | ~12 M | SMILES → p-SMILES | 17 种反应路线，商业单体目录 | CSV (zip) |\n| 06 | OMG-PP | ~12 M | SMILES | QM 属性 (HOMO/LUMO/偶极/极化率), chi 参数 | CSV (zip) |\n| 07 | polyOne | ~98 M | PSMILES `[*]` | **29 种预测属性** (Tg, Tm, Td, 密度, 介电, 渗透性等) | Parquet |\n| 08 | ToPoRg | ~1.3 K | SMILES (图) | Rg², 拓扑描述符 | CSV + pickle |\n| 09 | PolySol | 数 K | SMILES | **溶解性** (均聚物/共聚物-溶剂对) | CSV (zip) |\n| 10 | PolyOmics | ~130 K | p-SMILES | **81+ 种属性**, chi 参数, MD 快照 | CSV + tar.gz |\n| 11 | Crystal16 | ~6.5 K | 通用名 | 浊点温度（Figshare 受阻，未下载） | — |\n| 12 | PPPDB | ~475 | 通用名 | Flory-Huggins χ 参数, Tg | CSV |\n| 13 | PolyID | 数百(测试) | SMILES | Tg, Tm, 力学性能, 立构规整度 | CSV + TF 模型 |\n| 14 | Polymer-Scholar | ~300 K | 文本提取 | NLP 提取的多类物性（Web-only） | — |\n| 15 | TROPIC | ~383 | SMILES + InChI | 热力学 ΔH/ΔS/ΔG, ceiling T | CSV + JSON |\n| 16 | NanoMine | ~7.3 K | 通用名 + 缩写 | 纳米复合材料力学/热/电性能 | JSON (XML) |\n| 17 | Polymer-MD-Database | ~1.1 K | 通用名 + 缩写 | MD 模拟性质, 力场标注 | CSV + JSON |\n| 18 | HTP-MD | ~5.9 K | 未知 | 离子电导率, Tg, 扩散系数（需注册） | — |\n| 19 | OPoly26 | ~6.3 M | 化学式 + 3D 坐标 | DFT 能量/力 (ωB97M-V) | Parquet |\n| 20 | OpenPoly | 13.1 K 实验 / 10.5 K 单体 / 213.6 K 预测 | PSMILES + SMILES | 50 种实验属性, QM/溶剂化属性, 5 种 ML 预测属性 | XLSX + CSV |\n\n## 聚合物表示格式\n\n| 标记方式 | 示例 | 使用数据集 |\n|---------|------|-----------|\n| p-SMILES `*` | `*CC(*)C(=O)O` | 01, 02, 03, 10, 20 |\n| PSMILES `[*]` | `[*]CCCc1cccc(...)c1` | 07, 20 |\n| 编号连接点 | `[1*]CCCC...[2*]` | 10 (梯形聚合物) |\n| 单体 SMILES | `C=C=C` | 05, 06, 09, 13, 15 |\n| 化学式 + 3D | `C4H8O2` + positions | 19 |\n| 通用名称 | `poly(lactic acid)` | 11, 12, 16, 17 |\n\n## 物性覆盖矩阵\n\n| 物性类别 | 具体属性 | 数据集 |\n|---------|---------|--------|\n| **热转变** | Tg, Tm, Tc, Td | 01, 04, 07, 10, 12, 13, 17, 20 |\n| **力学** | 杨氏模量, 拉伸强度, 断裂伸长 | 04, 07, 13, 16, 20 |\n| **密度** | ρ | 01, 07, 10, 17, 20 |\n| **介电** | ε, 介电常数, 折射率, Abbe 数 | 01, 07, 10, 20 |\n| **热力学** | Cp, Cv, ΔH, ΔS, ΔG, chi | 01, 06, 10, 12, 15, 20 |\n| **输运** | 自扩散, 热导, 离子电导率 | 01, 10, 18 |\n| **渗透** | CH₄/CO₂/H₂/O₂/N₂/He 渗透性 | 04, 07, 20 |\n| **溶解性** | logS, χ 参数, 浊点 | 06, 09, 11, 12 |\n| **结构** | Rg, 拓扑描述符, 链构型 | 01, 08, 10, 17 |\n| **QM** | HOMO, LUMO, 偶极矩, 极化率 | 01, 06, 10, 19, 20 |\n| **MD 快照** | 轨迹, 力, 应力 | 10, 19 |\n| **可燃性** | LOI | 07 |\n\n## 数据可访问性\n\n| 状态 | 数据集 | 说明 |\n|------|--------|------|\n| ✅ 完整可用 | 01–10, 12, 13, 15, 17, 19, 20 | 数据已本地保存 |\n| ⚠️ 部分可用 | 16 (NanoMine) | GitHub 仓库 + XML schema，全量需管理员权限 |\n| ⛔ 需手动获取 | 11 (Figshare 403), 14 (Web), 18 (注册) | 见各目录 README |\n\n## 目录结构\n\n```\nPolymer-Databases/\n├── README.md                    ← 本文件\n├── polymer_databases_direct_access.xlsx   ← 原始数据源清单\n├── 01_RadonPy/\n│   ├── README_dataset.md\n│   └── PI1070.csv\n├── 02_PI1M/\n│   ├── README_dataset.md\n│   └── PI1M.csv / PI1M_v2.csv\n├── ...\n├── 10_PolyOmics/\n│   ├── README_dataset.md\n│   ├── *.csv                    ← 属性表\n│   ├── chi_parameters/          ← chi 参数 CSV\n│   └── MD_snapshot_JSON/        ← 22 个 tar.gz (共 ~90 GB)\n├── ...\n├── 19_OPoly26/\n│   ├── README_dataset.md\n│   ├── OPoly26-train/           ← 16 co parquet + ds.parquet (37 GB)\n│   └── OPoly26-val/             ← 1 co parquet + ds.parquet (1.2 GB)\n├── 20_OpenPoly/\n│   ├── README_dataset.md\n│   ├── experiment_polymer_data.xlsx\n│   ├── calculated_monomer_data.xlsx\n│   ├── calculated_polymer_data.xlsx\n│   ├── ml_polymer_data.csv\n│   └── Paper/\n```\n\n## 引用\n\n各数据集的详细引用信息见对应 `README_dataset.md`。\n",
+    "category": "文献数据",
+    "tags": [
+      "数据说明",
+      "来源清单"
+    ],
+    "status": "available",
+    "source_url": "http://10.26.15.53:18800/polymer-databases-report.html",
+    "license": "以来源许可为准",
+    "owner": "课题组 · 数据归档",
+    "version": "1",
+    "featured": false,
+    "source_path": "/polymer-multi-modal/open-databases",
+    "metadata": {
+      "directory": ".",
+      "collection": "归档说明"
+    }
+  }
+]
