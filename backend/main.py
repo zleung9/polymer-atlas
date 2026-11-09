@@ -267,7 +267,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                 if not candidate:
                     continue
                 try:
-                    delimiter = csv.Sniffer().sniff(candidate, delimiters=',;\t').delimiter
+                    delimiter = csv.Sniffer().sniff(candidate, delimiters=',;\t|').delimiter
                     break
                 except csv.Error:
                     pass

@@ -31,6 +31,8 @@ def main():
     p.add_argument('--output', required=True)
     p.add_argument('--report', required=True)
     p.add_argument('--hash-max', type=int, default=8 * 1024 * 1024)
+    p.add_argument('--exclude-top', action='append', default=[])
+    p.add_argument('--only-top', action='append', default=[])
     args = p.parse_args()
     source, archive = Path(args.source).resolve(), Path(args.archive).resolve()
     if not source.is_dir() or not archive.is_dir() or source == archive:
@@ -41,6 +43,10 @@ def main():
     report = {'source': str(source), 'archive': str(archive), 'excluded': [], 'errors': [], 'indexed_files': 0, 'indexed_bytes': 0, 'verification': 'all indexed regular files: size+mtime; SHA-256 comparison <= hash_max; rsync transfer checksums for copied payload', 'hash_max': args.hash_max}
     with Path(args.output).open('w') as out:
         for current, dirs, files in os.walk(source, followlinks=False):
+            if Path(current) == source:
+                dirs[:] = [name for name in dirs if name not in args.exclude_top and (not args.only_top or name in args.only_top)]
+                if '.' in args.exclude_top or (args.only_top and '.' not in args.only_top):
+                    files = []
             valid_dirs = []
             for name in sorted(dirs):
                 rel = (Path(current) / name).relative_to(source)
@@ -88,6 +94,7 @@ def main():
                 except (OSError, ValueError) as exc:
                     report['errors'].append({'path': str(rel), 'reason': str(exc)})
     report['datasets'] = dict(summary)
+    report['selection'] = {'only_top': args.only_top, 'exclude_top': args.exclude_top}
     report['completed_at'] = datetime.now(timezone.utc).isoformat()
     Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2)+'\n')
     print(json.dumps({k: report[k] for k in ('indexed_files','indexed_bytes','completed_at')}), flush=True)

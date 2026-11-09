@@ -1,11 +1,17 @@
 # Polymer Atlas · 课题组数据平台
 
-参考书生端砚“科学数据”页面的信息布局与视觉风格，整理聚合物科研数据。第一版使用浏览器浏览、检索和下载，通过 MCP 上传和提交版本；**没有主动扫描、监听目录或定时采集功能**。
+参考书生端砚“科学数据”页面的信息布局与视觉风格，整理聚合物科研数据。第一版使用浏览器浏览、检索和下载，通过 MCP（Model Context Protocol，模型上下文协议）上传和提交版本；**没有主动扫描、监听目录或定时采集功能**。
 
 - 网站：<http://10.26.15.53:18802/dataset>
-- MCP（Model Context Protocol，模型上下文协议）端点：<http://10.26.15.53:18802/mcp/>
+- MCP 端点：<http://10.26.15.53:18802/mcp/>
 - 服务健康：<http://10.26.15.53:18802/api/health>
 - 接口文档：<http://10.26.15.53:18802/docs>
+
+## 首次部署验收
+
+已在 CPU75 导入 **26 个条目、25,107 个文件、451,520,772,625 字节（420.51 GiB）**，全部发布初始版本 1。源与副本逐文件大小/修改时间核对无差异，19,951 个不超过 8 MiB 的文件另行通过 SHA-256 摘要比对。25 个非空条目均通过真实下载抽检；QMe14S 的空目录仍明确标为仅元信息。
+
+完整数值见 [导入摘要](deploy/import-summary.json)。校验清单保留在服务器，程序、文件和数据库的持久化目录相互独立。
 
 ## 当前功能
 
@@ -167,7 +173,7 @@ docker compose --project-directory /opt/polymer-datahub/app ps
 docker compose --project-directory /opt/polymer-datahub/app logs --tail=100 app
 ```
 
-初次部署复制 [.env.example](.env.example) 的结构，生成随机令牌和数据库密码，确保环境文件权限为 600。部署前建立 `/share/polymer-datahub/data/{objects,uploads}` 并让 UID/GID 10001 可写。归档只需给应用组读取与目录遍历权限，应用不能覆盖归档文件。不要将 PostgreSQL 的数据目录放到普通 NFS 共享上。
+初次部署复制 [.env.example](.env.example) 的结构，生成随机令牌和数据库密码，确保环境文件权限为 600。部署前建立 `/share/polymer-datahub/data/{objects,uploads}` 并让 UID/GID 10001 可写。归档只需给应用组读取与目录遍历权限，应用不能覆盖归档文件。不要将 PostgreSQL 的数据目录放到普通 NFS（Network File System，网络文件系统）共享上。
 
 只更新程序代码后重新构建即可。不要把密钥、数据库、归档、上传对象或大型清单放进 Git 或镜像。重建容器保留绑定目录；删除绑定目录会丢失数据。
 

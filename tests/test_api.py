@@ -211,18 +211,18 @@ def test_preview_limits_for_large_imported_files(env):
         assert previews['table.csv']['truncated']
 
 
-@pytest.mark.parametrize('delimiter', [',', ';', '\t'])
+@pytest.mark.parametrize('delimiter', [',', ';', '\t', '|'])
 def test_csv_delimiters_quoted_fields_and_bom(env, delimiter):
     root, url = env
     archive = root / 'archive' / 'csv'
     archive.mkdir(parents=True)
     path = archive / 'polysol.csv'
-    path.write_text('\ufeffpolymer' + delimiter + 'solubility\r\n"poly;mer, A"' + delimiter + '"1,25"\r\n', encoding='utf-8')
+    path.write_text('\ufeffpolymer' + delimiter + 'solubility\r\n"poly;mer, A|B"' + delimiter + '"1,25"\r\n', encoding='utf-8')
     ingest_catalog([{'slug': 'csv', 'name': 'CSV'}], [{'dataset_slug': 'csv', 'path': path.name, 'storage_path': path.relative_to(root).as_posix(), 'size': path.stat().st_size}], data_root=root, database_url=url)
     with TestClient(make_app(env)) as c:
         f = c.get('/api/datasets/csv/files').json()['items'][0]
         preview = c.get('/api/files/' + f['id'] + '/preview').json()
-        assert preview == {'kind': 'table', 'columns': ['polymer', 'solubility'], 'rows': [['poly;mer, A', '1,25']], 'truncated': False}
+        assert preview == {'kind': 'table', 'columns': ['polymer', 'solubility'], 'rows': [['poly;mer, A|B', '1,25']], 'truncated': False}
 
 
 @pytest.mark.parametrize('tail', ['incomplete;' + 'x' * 70000, '"multiline\n' + 'x' * 70000 + '";value\n'])

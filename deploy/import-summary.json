@@ -1,0 +1,141 @@
+{
+  "indexed_files": 25107,
+  "indexed_bytes": 451520772625,
+  "hash_max": 8388608,
+  "verification": "all indexed regular files: size+mtime; SHA-256 comparison <= hash_max; rsync transfer checksums for copied payload",
+  "datasets": {
+    "archive-documentation": {
+      "files": 4,
+      "bytes": 67971,
+      "sha256_files": 4
+    },
+    "01-radonpy": {
+      "files": 148,
+      "bytes": 12161399,
+      "sha256_files": 148
+    },
+    "02-pi1m": {
+      "files": 6,
+      "bytes": 113498222,
+      "sha256_files": 4
+    },
+    "03-smipoly": {
+      "files": 52,
+      "bytes": 5183324,
+      "sha256_files": 52
+    },
+    "04-polyuniverse": {
+      "files": 136,
+      "bytes": 32019851,
+      "sha256_files": 136
+    },
+    "05-omg": {
+      "files": 3,
+      "bytes": 369387768,
+      "sha256_files": 1
+    },
+    "06-omg-physical-properties": {
+      "files": 8,
+      "bytes": 52058087369,
+      "sha256_files": 1
+    },
+    "07-polyone": {
+      "files": 200,
+      "bytes": 31553892072,
+      "sha256_files": 2
+    },
+    "08-toporg": {
+      "files": 3,
+      "bytes": 110291963,
+      "sha256_files": 2
+    },
+    "09-polysol": {
+      "files": 62,
+      "bytes": 1066080945,
+      "sha256_files": 49
+    },
+    "10-polyomics": {
+      "files": 50,
+      "bytes": 96989527460,
+      "sha256_files": 5
+    },
+    "11-polymer-solubility-crystal16": {
+      "files": 1,
+      "bytes": 1352,
+      "sha256_files": 1
+    },
+    "12-pppdb": {
+      "files": 3,
+      "bytes": 36429,
+      "sha256_files": 3
+    },
+    "13-polyid": {
+      "files": 81,
+      "bytes": 2051844,
+      "sha256_files": 81
+    },
+    "14-polymer-scholar": {
+      "files": 1,
+      "bytes": 1097,
+      "sha256_files": 1
+    },
+    "15-tropic": {
+      "files": 194,
+      "bytes": 14364529,
+      "sha256_files": 194
+    },
+    "16-nanomine": {
+      "files": 9447,
+      "bytes": 412702226,
+      "sha256_files": 9444
+    },
+    "17-polymer-md-database": {
+      "files": 207,
+      "bytes": 13015776,
+      "sha256_files": 207
+    },
+    "18-htp-md": {
+      "files": 3,
+      "bytes": 6466,
+      "sha256_files": 3
+    },
+    "19-opoly26": {
+      "files": 23,
+      "bytes": 40554334546,
+      "sha256_files": 6
+    },
+    "20-openpoly": {
+      "files": 18,
+      "bytes": 61108027,
+      "sha256_files": 17
+    },
+    "22-polybench26": {
+      "files": 2185,
+      "bytes": 4701008330,
+      "sha256_files": 2059
+    },
+    "processed-data": {
+      "files": 44,
+      "bytes": 7378911508,
+      "sha256_files": 38
+    },
+    "repaired-data": {
+      "files": 78,
+      "bytes": 14297603682,
+      "sha256_files": 76
+    },
+    "standardized-data": {
+      "files": 12150,
+      "bytes": 201775428469,
+      "sha256_files": 7417
+    }
+  },
+  "errors": [],
+  "completed_at": "2026-11-09T05:04:57.957186+00:00",
+  "sha256_verified_files": 19951,
+  "excluded_entries": 137,
+  "catalog_entries": 26,
+  "copy_top_level_entries_succeeded": 30,
+  "source": "hpc:/polymer-multi-modal/open-databases",
+  "archive": "CPU75:/share/polymer-datahub/data/archive"
+}
