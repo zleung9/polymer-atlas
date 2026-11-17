@@ -1,0 +1,9 @@
+{
+  "name": "@local/dsh-polymer-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Polymer Atlas 课题组数据平台 MCP 连接",
+  "files": ["cordis.patch.yml", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
