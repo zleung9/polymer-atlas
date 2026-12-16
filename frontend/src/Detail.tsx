@@ -30,6 +30,7 @@ import {
 } from './api';
 import { esc, Modal, Pagination, SearchField, State, webUrl } from './shared';
 import { useSession } from './Account';
+import RevisionDiff from './RevisionDiff';
 import Studio from './Studio';
 import Upload from './Upload';
 
@@ -144,6 +145,7 @@ export default function Detail() {
         ) : tab === 'versions' ? (
           <div className="panel stack">
             <h2>版本记录</h2>
+            {list.length > 1 && <RevisionDiff slug={slug} versions={list} />}
             {versions.loading || versions.error ? (
               <State {...versions} />
             ) : list.length ? (

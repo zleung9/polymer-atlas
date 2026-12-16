@@ -1,0 +1,87 @@
+.revision-diff {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.diff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  background: var(--bg);
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+.diff-bar .facts {
+  gap: 6px 14px;
+  margin-right: auto;
+}
+.diff-bar .atlas-state {
+  min-height: 0;
+  padding: 0;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.diff-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  max-width: min(100%, 340px);
+}
+.diff-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+.diff-values > div {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.diff-values > div:last-child {
+  background: var(--accent);
+}
+.diff-values pre {
+  margin-top: 5px;
+  max-height: 16em;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.diff-files .line {
+  margin-bottom: 8px;
+}
+.diff-files .pager {
+  margin-top: 0;
+  flex-wrap: wrap;
+}
+.diff-files a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+}
+.diff-files a:hover span:nth-child(2) {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 650px) {
+  .diff-bar {
+    padding: 12px;
+  }
+  .diff-selectors {
+    width: 100%;
+  }
+  .diff-selectors .field {
+    font-size: 14px;
+    padding-inline: 5px;
+  }
+  .diff-values {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

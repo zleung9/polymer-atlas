@@ -788,6 +788,16 @@ atlas_request -G "$api/entities/$entity/records" --data 'limit=20'</code></pre>
             <code>GET /files/{file_id}/download?revision=1</code>。续传时指定
             <code>Range</code> 并核对返回的字节区间，避免把完整响应重复拼接到本地文件。
           </p>
+          <h3>对比两个版本</h3>
+          <p>
+            打开数据集的“版本记录”，选择基准版本和目标版本。也可以通过
+            <code>GET /datasets/{id}/compare?base=1&amp;target=2</code>
+            获取同一数据集两个已发布版本的差异。交换版本即可反向比较。文件列表按路径分页，
+            <code>added</code> 与 <code>removed</code> 是全部差异的计数，
+            <code>bytes_delta</code>
+            是目标版本相对基准版本的字节变化。数据卡发生变化的字段及前后值保存在
+            <code>fields</code> 中。对比不下载原始科研文件。
+          </p>
         </section>
         <section id="query">
           <h2>工作台查询</h2>

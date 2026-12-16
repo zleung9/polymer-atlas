@@ -583,6 +583,46 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             stmt = select(File).join(VersionFile, VersionFile.file_id == File.id).where(VersionFile.version_id == v.id)
             return {'items': [file_json(f) for f in s.scalars(stmt.order_by(File.path).offset((page - 1) * page_size).limit(page_size))], 'total': v.file_count, 'page': page, 'page_size': page_size}
 
+    @app.get('/api/v1/datasets/{identifier}/compare')
+    def compare_revisions(identifier: str, base: str = Query(min_length=1, max_length=50),
+                          target: str = Query(min_length=1, max_length=50),
+                          page: int = Query(1, ge=1, le=10**9), page_size: int = Query(25, ge=1, le=100)):
+        """Compare published manifests in one dataset, without opening any scientific files."""
+        with sessions() as s:
+            d = get_dataset_row(s, identifier)
+            versions = {v.version: v for v in s.scalars(select(Version).where(
+                Version.dataset_id == d.id, Version.version.in_((base, target))))}
+            if base not in versions or target not in versions:
+                raise HTTPException(404, 'Version not found in this dataset')
+            left, right = versions[base], versions[target]
+            fields = [{'field': key, 'before': left.snapshot.get(key), 'after': right.snapshot.get(key)}
+                      for key in DatasetInput.model_fields if left.snapshot.get(key) != right.snapshot.get(key)]
+            result = dict(base=base, target=target, fields=fields, bytes_delta=right.total_bytes-left.total_bytes,
+                          added=0, removed=0, items=[], total=0, page=page, page_size=page_size)
+            if base == target:
+                return result
+            # File rows are immutable. Use the membership key to compare manifests without
+            # materialising lists of file paths or relying on optional historical hashes.
+            vf = VersionFile.__table__
+            other = vf.alias('other_manifest')
+
+            def changes(source, exclude, change):
+                present = select(1).select_from(other).where(
+                    other.c.version_id == exclude.id, other.c.file_id == vf.c.file_id).exists()
+                return select(vf.c.file_id, literal(change).label('change')).where(
+                    vf.c.version_id == source.id, ~present)
+
+            delta = changes(right, left, 'added').union_all(changes(left, right, 'removed')).subquery()
+            files = select(delta.c.change, File.id, File.path, File.size).join_from(
+                delta, File, File.id == delta.c.file_id).where(File.dataset_id == d.id)
+            counts = files.with_only_columns(delta.c.change, func.count()).group_by(delta.c.change)
+            result.update(dict(s.execute(counts).all()))
+            result['total'] = result['added'] + result['removed']
+            if result['total'] > (page - 1) * page_size:
+                rows = files.order_by(File.path, File.id).offset((page-1)*page_size).limit(page_size)
+                result['items'] = [dict(row) for row in s.execute(rows).mappings()]
+            return result
+
     @app.get('/api/v1/datasets/{identifier}/snapshot')
     def snapshot(identifier: str, revision: str = '', directory: str | None = None, prefix: str = '',
                  file_id: str = '', q: str = '', page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=200)):
