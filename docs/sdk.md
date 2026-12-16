@@ -91,6 +91,26 @@ with AtlasClient.login() as c, TemporaryDirectory() as tmp:
 - `draft` 继续上传，`ready` 可发布，`published` 直接读取 `version`。`rejected` 查看 `report.errors` 的 `code`、`path`、`row` 和 `field`。修改文件内容后换用新批次，已发布文件不可覆盖。校验失败不会改变已发布版本。
 - 想限定父版本时，传 `base_version="2"`。`AtlasError.status_code` 为 409 时检查版本、远端路径或幂等键冲突，核对最新版本再重提。401 重新登录，403 检查账号与令牌权限，422 核对参数。超时或连接中断由 `httpx` 抛出传输异常，先查批次状态再重试。
 
+## 比较两个已发布版本
+
+沿用上例的 `slug`，查看从版本 1 到版本 2 的变化。比较接口可公开读取，`AtlasClient` 仍沿用登录时的令牌。比较只读取文件清单和数据卡，无需下载文件。
+
+```python
+from polymer_atlas import AtlasClient
+
+with AtlasClient.login() as c:
+    diff = c.compare_revisions(slug, base="1", target="2")
+    print(diff["added"], diff["removed"], diff["bytes_delta"])
+    for field in diff["fields"]:
+        print(field["field"], field["before"], field["after"])
+    for item in diff["items"]:
+        print(item["change"], item["id"], item["path"], item["size"])
+```
+
+`added` 和 `removed` 分别是新增和移除的文件总数。`bytes_delta` 是目标版本总字节数减去基准版本总字节数。交换 `base` 和 `target` 可反向比较。`fields` 只列出有变化的数据卡字段，忽略版本号、文件数、总字节数和更新时间。只改数据卡时，`total` 为 0，`fields` 仍会列出变化。
+
+只有文件变更列表 `items` 分页，`change` 为 `added` 或 `removed`。`page` 从 1 开始，`page_size` 默认为 25，可设为 1 到 100。若 `diff["page"] * diff["page_size"] < diff["total"]`，可保持版本和页长不变，传入 `page=diff["page"] + 1` 读取下一页。任一版本在该数据集中不存在时，客户端抛出 `AtlasError`，状态码为 404。
+
 ## 读取子集、统计与下载
 
 继续使用上例生成的 `slug`，也可以将它设为已有数据集的短名。先通过 `list_subsets` 确认表格子集的 `id`。下例将合成数据下载到当前工作目录。

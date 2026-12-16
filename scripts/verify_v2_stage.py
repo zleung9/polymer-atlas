@@ -56,6 +56,12 @@ def run():
         result = b.validate()
         assert result.passed, result.errors
         assert b.publish('additional')['version'] == '2'
+        diff = client.compare_revisions(slug, '1', '2', page_size=2)
+        assert (diff['added'], diff['removed'], diff['total'], len(diff['items'])) == (3, 0, 3, 2)
+        assert diff['bytes_delta'] == sum((root/p).stat().st_size for p in ('raw.xyz', 'dft.parquet', 'Tg.csv'))
+        reverse = client.compare_revisions(slug, '2', '1')
+        assert reverse['removed'] == 3 and reverse['bytes_delta'] == -diff['bytes_delta']
+        print('PASS published revision comparison, pagination and reverse comparison')
         assert client.get_frame(slug, subset='raw.xyz', index=1)['time'] == 1
         assert client.get_frame(slug, subset='dft.parquet')['atoms'][0]['force'] == [1, 2, 3]
         assert client.statistics(slug, subset='Tg')['total'] == 2

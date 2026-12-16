@@ -117,6 +117,12 @@ class AtlasClient:
     def get_card(self, dataset: str, *, revision=None) -> dict:
         return self._get(f"datasets/{self._id(dataset)}/card", revision=revision)
 
+    def compare_revisions(self, dataset: str, base: str | int, target: str | int, *,
+                          page=1, page_size=25) -> dict:
+        """Return card changes, totals and one page of file changes from base to target."""
+        return self._get(f"datasets/{self._id(dataset)}/compare", base=base, target=target,
+                         page=page, page_size=page_size)
+
     def search_entities(self, query: str, *, page=1, page_size=20) -> dict:
         return self._get("search", q=query, scope="entities", page=page, page_size=page_size)
 
