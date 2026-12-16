@@ -51,3 +51,11 @@
 ## 离线验证
 
 从仓库根目录运行 `backend/.venv/bin/python -m pytest -q tests/test_identity.py`。测试使用独立临时数据库、注入式假发件器和模拟加密连接。不会连接实际邮件服务器。正式启用前仍需由部署方验证站点证书、邮件中继、反向代理的来源配置以及真实投递情况。
+
+### 浏览器与加密邮件联调
+
+在已安装 Chrome、OpenSSL、Node.js 和 `playwright-core` 的开发环境中先执行 `npm --prefix frontend run build`，再运行 `backend/.venv/bin/python scripts/verify_login_browser.py`。若浏览器驱动位于项目外，在当前命令中设置 `NODE_PATH` 指向包含 `playwright-core` 的依赖目录。
+
+脚本临时启动仅监听回环地址的网页和加密邮件收件器。它通过浏览器操作教工邮箱链接、学生邮箱验证码、双标签同步、文件下载、创建和撤销令牌及退出登录。浏览器只对本次临时公钥设置例外，脚本不安装系统级信任或向真实邮箱发信。测试临时目录和会话随进程关闭。
+
+下载审计通过 `request_id` 关联开始和完成事件。`detail.verified_email` 来自已验证身份，兼容服务令牌没有此字段的有效值。`detail.credential_kind` 区分 `session`（网页会话）、`personal`（个人令牌）、`service`（兼容服务）和 `bootstrap`（管理员）。下载失败时 `bytes` 为 0，错误响应的字节数保存在 `detail.response_bytes` 中。

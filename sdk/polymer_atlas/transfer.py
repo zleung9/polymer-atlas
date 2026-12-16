@@ -4,6 +4,7 @@ import os
 import re
 import warnings
 from pathlib import Path
+from uuid import uuid4
 
 
 class IntegrityError(ValueError):
@@ -51,14 +52,23 @@ def download(client, item: dict, revision: str, target: Path, require_hash: bool
 
     # A partial transfer is tied to the exact expected bytes, never just the filename.
     key = hashlib.sha256(f"{item['id']}:{checksum}:{target.name}".encode()).hexdigest()
-    part = target.with_name(f".atlas-{key}.part")
+    # Persist only a random correlation ID with the partial file, never a credential.
+    parts = [p for p in target.parent.glob(f'.atlas-{key}.*.part')
+             if re.fullmatch(r'[0-9a-f]{32}', p.name.split('.')[-2])]
+    if len(parts) > 1:
+        raise IntegrityError('Multiple partial downloads found for this target')
+    download_id = parts[0].name.split('.')[-2] if parts else uuid4().hex
+    part = target.with_name(f'.atlas-{key}.{download_id}.part')
+    legacy = target.with_name(f'.atlas-{key}.part')
+    if not parts and legacy.is_file() and not legacy.is_symlink() and legacy.stat().st_nlink == 1:
+        part = legacy
     if part.is_symlink() or (part.exists() and (not part.is_file() or part.stat().st_nlink != 1)):
         raise ValueError(f"Unsafe temporary path: {part}")
     offset = part.stat().st_size if checksum and part.exists() else 0
     if offset >= size and (not checksum or offset != size or not part.exists() or digest(part) != checksum):
         offset = 0
     if not offset or offset < size:
-        headers = {"Accept-Encoding": "identity"}
+        headers = {"Accept-Encoding": "identity", "X-Atlas-Download-ID": download_id}
         if offset:
             headers["Range"] = f"bytes={offset}-"
         url = f"files/{client._id(item['id'])}/download"

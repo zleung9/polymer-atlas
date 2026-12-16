@@ -88,6 +88,9 @@ export async function apiCall<T>(
     body: raw ? body : JSON.stringify(body),
   });
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/api/v1/auth/')) {
+      window.dispatchEvent(new Event('atlas-session-expired'));
+    }
     let message = `请求失败 (${response.status})`;
     try {
       const body = await response.json();

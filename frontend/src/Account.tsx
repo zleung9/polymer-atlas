@@ -1,7 +1,9 @@
 import {
+  Fragment,
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -42,7 +44,7 @@ export const useSession = () => useContext(Session);
 function readLink() {
   if (location.pathname !== '/login') return '';
   const token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
-  if (location.hash) history.replaceState(null, '', location.pathname);
+  if (location.hash) history.replaceState(history.state, '', location.pathname);
   return token;
 }
 let initialLink = readLink();
@@ -51,28 +53,68 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [show, setShow] = useState(false);
   const [link, setLink] = useState(initialLink);
+  const [challenge, newChallenge] = useState(0);
+  const [generation, newSession] = useState(0);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const pending = useRef<AbortController | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const [failure, setFailure] = useState('');
   useEffect(() => {
     initialLink = '';
-    const controller = new AbortController();
-    apiCall<User>(auth + '/me', 'GET', undefined, controller.signal)
-      .then((u) => {
-        if (!controller.signal.aborted) setUser(u);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted && e.status !== 401)
-          setFailure('登录服务暂不可用，请稍后重试。');
-      })
-      .finally(() => {
+    const refresh = async () => {
+      pending.current?.abort();
+      const controller = new AbortController();
+      pending.current = controller;
+      try {
+        const current = await apiCall<User>(auth + '/me', 'GET', undefined, controller.signal);
+        if (!controller.signal.aborted) {
+          setUser(current);
+          setFailure('');
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) {
+          setUser(undefined);
+          if (!(e instanceof ApiError && e.status === 401))
+            setFailure('登录服务暂不可用，请稍后重试。');
+        }
+      } finally {
         if (!controller.signal.aborted) setLoading(false);
-      });
+      }
+    };
+    const changed = () => {
+      setUser(undefined);
+      setShow(false);
+      setLink('');
+      newSession((n) => n + 1);
+      void refresh();
+    };
+    if ('BroadcastChannel' in window) {
+      channel.current = new BroadcastChannel('polymer-atlas-session');
+      channel.current.onmessage = changed;
+    }
+    const hash = () => {
+      const next = readLink();
+      if (next) {
+        setLink(next);
+        newChallenge((n) => n + 1);
+      }
+    };
+    void refresh();
     const open = () => setShow(true);
     window.addEventListener('atlas-login', open);
+    window.addEventListener('hashchange', hash);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('atlas-session-expired', changed);
     return () => {
-      controller.abort();
+      pending.current?.abort();
+      channel.current?.close();
       window.removeEventListener('atlas-login', open);
+      window.removeEventListener('hashchange', hash);
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      window.removeEventListener('atlas-session-expired', changed);
     };
   }, []);
   function close(success = false) {
@@ -82,20 +124,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       navigate(success ? '/account' : '/dataset', { replace: true });
   }
   async function logout() {
-    await apiCall(auth + '/logout', 'POST');
+    try {
+      await apiCall(auth + '/logout', 'POST');
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) throw e;
+    }
+    pending.current?.abort();
     setUser(undefined);
+    channel.current?.postMessage('refresh');
     navigate('/dataset', { replace: true });
   }
   return (
     <Session.Provider value={{ user, loading, login: () => setShow(true), logout }}>
-      {children}
+      <Fragment key={`${generation}:${user?.email || ''}:${user?.scopes.join(',') || ''}`}>
+        {children}
+      </Fragment>
       {!loading && (show || location.pathname === '/login') && (
         <Login
+          key={challenge}
           link={link}
           initialError={failure}
           close={() => close()}
           done={(u) => {
+            pending.current?.abort();
+            newSession((n) => n + 1);
             setUser(u);
+            channel.current?.postMessage('refresh');
             setFailure('');
             close(true);
           }}

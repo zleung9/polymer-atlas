@@ -229,7 +229,10 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                              detail={'required_scope': scope})
                 raise HTTPException(403, f'Token lacks required scope: {scope}')
             request.state.actor = principal
-            request.state.transfer = {'revision': request.query_params.get('revision', '')[:50]}
+            kind = ('session' if cookie else 'personal' if principal.user_id else
+                    'service' if principal.token_id else 'bootstrap')
+            request.state.transfer = {'revision': request.query_params.get('revision', '')[:50],
+                                      'verified_email': principal.user_id, 'credential_kind': kind}
             return principal
         return dependency
 
@@ -379,6 +382,8 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     @app.get('/api/v1/files/{identifier}/download')
     def download(identifier: str, request: Request, revision: str = '', principal: Principal = Depends(require('read'))):
         f, path = resolve_file(identifier)
+        request.state.transfer.update(dataset_id=f.dataset_id, file_id=f.id,
+                                      path=f.path, size=f.size, range=request.headers.get('range', '')[:200])
         with sessions() as s:
             revision = revision or s.get(Dataset, f.dataset_id).version
             if not legacy_writes or request.query_params.get('revision'):
@@ -386,8 +391,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                     Version.dataset_id == f.dataset_id, Version.version == revision, VersionFile.file_id == f.id))
                 if not membership:
                     raise HTTPException(404, 'File not in the requested revision')
-        request.state.transfer.update(dataset_id=f.dataset_id, file_id=f.id, revision=revision,
-                                      path=f.path, size=f.size, range=request.headers.get('range', '')[:200])
+        request.state.transfer['revision'] = revision
         return FileResponse(path, filename=Path(f.path).name, media_type='application/octet-stream')
 
     @app.get('/api/files/{identifier}/preview')

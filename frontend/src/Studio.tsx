@@ -90,6 +90,7 @@ async function load(url: string, signal: AbortSignal, body?: string) {
     }),
   });
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('atlas-session-expired'));
     const { detail } = await response.json().catch(() => ({}));
     throw new StudioError(
       typeof detail === 'string' ? detail : `请求失败 (${response.status})`,

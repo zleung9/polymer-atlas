@@ -34,12 +34,18 @@ def test_no_legacy_bypass_and_audit(client, monkeypatch):
     assert client.get('/api/v1/datasets/pilot/snapshot?directory=').json()['folders'] == ['raw']
     assert client.get('/api/v1/datasets/pilot/snapshot?directory=raw').json()['items'][0]['id'] == f['id']
     url = '/api/v1/files/' + f['id'] + '/download'
-    assert client.get(url + '?revision=9').status_code == 404
-    response = client.get(url + '?revision=1', headers={'Range':'bytes=-3'})
+    missing = client.get(url + '?revision=9')
+    assert missing.status_code == 404
+    failed = client.get('/api/v1/audit-logs?action=download&file_id=' + f['id']).json()['items'][0]
+    assert failed['request_id'] == missing.headers['x-atlas-request-id']
+    assert failed['bytes'] == 0 and failed['detail']['response_bytes'] == len(missing.content)
+    assert failed['detail']['outcome'] == 'failed' and failed['detail']['revision'] == '9'
+    response = client.get(url + '?revision=1', headers={'Range':'bytes=-3', 'X-Atlas-Download-ID':'a'*32})
     assert response.status_code == 206 and response.content == b'73\n'
     log = client.get('/api/v1/audit-logs?action=download').json()['items'][0]
     assert log['request_id'] == response.headers['x-atlas-request-id']
     assert log['bytes'] == 3 and log['detail']['revision'] == '1'
+    assert log['detail']['download_id'] == 'a'*32 and log['detail']['verified_email'] is None
 
     def unavailable(*args, **kwargs):
         raise RuntimeError('Simulated database failure')

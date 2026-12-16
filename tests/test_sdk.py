@@ -146,6 +146,7 @@ def manifest(path='data/test.csv', raw=b'abcdef'):
 
 def test_download_resume_pin_revision_and_no_clobber(tmp_path):
     calls = []
+    identities = []
 
     def handler(req):
         params = req.url.params
@@ -157,6 +158,7 @@ def test_download_resume_pin_revision_and_no_clobber(tmp_path):
             return ok(page=2, total=2, revision='8', items=[manifest()])
         assert req.url.path == '/api/v1/files/f/download' and params['revision'] == '8'
         calls.append(req.headers.get('range'))
+        identities.append(req.headers['x-atlas-download-id'])
         if len(calls) == 1:
             return httpx.Response(200, content=b'abc')
         return httpx.Response(206, headers={'Content-Range': 'bytes 3-5/6'}, content=b'def')
@@ -174,6 +176,7 @@ def test_download_resume_pin_revision_and_no_clobber(tmp_path):
             c.download_file('tg', 'data/test.csv', tmp_path)
         assert target.read_bytes() == b'keep'
         assert calls == [None, 'bytes=3-']
+        assert len(set(identities)) == 1 and len(identities[0]) == 32
 
 
 def test_bad_checksum_or_missing_hash(tmp_path):

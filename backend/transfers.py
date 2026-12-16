@@ -40,6 +40,11 @@ class TransferAudit:
                 user = state.get('actor')
                 if user:
                     detail.update(state.get('transfer', {}), endpoint=path[:512])
+                    if action == 'download':
+                        # Client correlation is only a hint. Identity always comes from authentication.
+                        correlation = headers.get(b'x-atlas-download-id', b'')
+                        detail['download_id'] = (correlation.decode('ascii') if re.fullmatch(
+                            rb'[a-f0-9]{32}', correlation) else request_id)
                     fields = dict(token_id=user.token_id, actor=user.actor[:200], request_id=request_id,
                                   dataset_id=detail.get('dataset_id'), file_id=detail.get('file_id'),
                                   client_ip=(scope.get('client') or ('',))[0][:100],
@@ -66,8 +71,10 @@ class TransferAudit:
         finally:
             if fields:
                 outcome = 'interrupted' if not finished else 'failed' if status >= 400 else 'sent'
+                if action == 'download':
+                    detail['response_bytes'] = sent
                 try:
-                    await run_in_threadpool(self.persist, **fields, action=action, bytes=sent,
+                    await run_in_threadpool(self.persist, **fields, action=action, bytes=sent if status < 400 else 0,
                                             status_code=status, detail={**detail, 'outcome': outcome})
                 except Exception:
                     logging.getLogger(__name__).error('Transfer %s remains pending reconciliation', request_id)
