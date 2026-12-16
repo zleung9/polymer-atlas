@@ -14,8 +14,9 @@ npm --prefix frontend run format:check
 npm --prefix frontend run build
 backend/.venv/bin/python -m pytest -q tests --tb=short
 # A new build context prevents old browser bundles and unrelated files from entering the image.
-if [[ $(uname) == Darwin ]]; then export COPYFILE_DISABLE=1; fi
-tar -czf - backend/*.py scripts/index_entities.py deploy/*-index.json deploy/Dockerfile.upgrade \
+tar_flags=()
+if [[ $(uname) == Darwin ]]; then export COPYFILE_DISABLE=1; tar_flags+=(--no-xattrs); fi
+tar "${tar_flags[@]}" -czf - backend/*.py scripts/index_entities.py deploy/*-index.json deploy/Dockerfile.upgrade \
     sdk/polymer_atlas/*.py -C frontend dist | ssh "${ssh_options[@]}" "$host" "
   set -eu
   cd ~/polymer-atlas-v2

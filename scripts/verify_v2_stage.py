@@ -1,5 +1,6 @@
 """Run inside the isolated staging app only, never against production."""
 import os
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -82,9 +83,20 @@ def run():
         assert httpx.get(url + '/api/v1/' + route).status_code == 401
         r = api.get(route, headers={'Range':'bytes=1-3'})
         assert r.status_code == 206 and len(r.content) == 3
-        logs = api.get('audit-logs', params={'action':'download','file_id':file_id}).json()['items']
-        assert any(log['request_id']==r.headers['x-atlas-request-id'] and log['bytes']==3
-                   and log['detail']['outcome']=='sent' for log in logs)
+        # The response must finish before the final byte count can be committed.
+        # Wait only for this exact transfer, then check both immutable audit events.
+        req_id = r.headers['x-atlas-request-id']
+        deadline = time.monotonic() + 3
+        while True:
+            logs = api.get('audit-logs', params={'file_id':file_id}).raise_for_status().json()['items']
+            events = [log for log in logs if log['request_id'] == req_id]
+            if any(log['action'] == 'download' for log in events):
+                break
+            if time.monotonic() >= deadline:
+                raise AssertionError(f'No completed audit for {req_id}')
+            time.sleep(0.05)
+        assert [e['action'] for e in events] == ['download', 'download.start']
+        assert events[0]['bytes'] == 3 and events[0]['detail']['outcome'] == 'sent'
         print('PASS directory, versioned hash download, anonymous denial, partial download and audit')
 
 
