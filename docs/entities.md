@@ -80,3 +80,15 @@ python -m scripts.index_entities --manifest selected.json --apply
 ```
 
 默认只读，检查版本归属、重复条目、文件存在及大小，不验证实际列。`--apply` 才执行解析，在一个事务中重建指定文件的索引。任一条目失败时整份清单回滚。重复执行不会叠加证据。一个文件被多个版本共享时，重建会影响所有引用该文件的版本的检索结果，原始文件和版本清单不变。
+
+### 大清单断点续建
+
+`--resume` 要求显式映射。程序先核实整份清单，再逐文件提交。已完成且映射相同的文件直接跳过，已完成但映射冲突的文件需单独审查。预算只计算本次尚未索引的文件。输入字节超限时整批不启动；读取行数超限时回滚当前文件，已完成文件保留。预算限制输入规模，数据库索引和事务日志另占空间。中断后可原样重新运行，单个未提交文件从头读取。
+
+```bash
+python scripts/index_entities.py --resume --manifest deploy/structures-index.json --max-input-mib 512 --max-rows 4000000
+python scripts/index_entities.py --resume --manifest deploy/structures-index.json --max-input-mib 512 --max-rows 4000000 --apply
+python scripts/index_entities.py --resume --manifest deploy/polybench-index.json --max-input-mib 55 --max-rows 750000 --apply
+```
+
+结构清单覆盖 PI1M 两张原表、其标准化对象表、OpenPoly 预测表以及 PolyOne 首个分片。PolyBench26 清单纳入 43 张已确认有记录且提供单一结构列的表格。共聚物组分列表需要同时核对比例和构型，暂不按单一结构匹配。记录数包含不同来源和版本，不能用作独立样品数。

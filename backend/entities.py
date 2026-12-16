@@ -250,12 +250,23 @@ def _store(s, terms, evidence):
     if evidence:
         dialect = postgresql if s.get_bind().dialect.name == 'postgresql' else sqlite
         s.execute(dialect.insert(Term.__table__).on_conflict_do_nothing(), list(terms.values()))
-        s.execute(insert(Evidence.__table__), evidence)
+        if s.get_bind().dialect.driver == 'psycopg':
+            # Use the caller's transaction. No extra connection or commit may expose a partial file.
+            dbapi = s.connection().connection.driver_connection
+            with dbapi.cursor() as cur, cur.copy(
+                'COPY entity_evidence (file_id, entity_id, row_number, "offset", length, '
+                'record_id, property_key, basis) FROM STDIN'
+            ) as stream:
+                for row in evidence:
+                    stream.write_row((row['file_id'], row['entity_id'], row['row_number'], row['offset'],
+                                      row['length'], row['record_id'], row['property_key'], row['basis']))
+        else:
+            s.execute(insert(Evidence.__table__), evidence)
         terms.clear()
         evidence.clear()
 
 
-def _index(s, d, f, root, config, ext):
+def _index(s, d, f, root, config, ext, row_limit=None):
     with ExitStack() as stack:
         stream = stack.enter_context(safe_path(root, f.storage_path).open('rb'))
         if ext == '.parquet':
@@ -287,6 +298,8 @@ def _index(s, d, f, root, config, ext):
         terms, evidence = {}, []
         mapped = total = 0
         for total, (offset, length, row) in enumerate(rows, 1):
+            if row_limit is not None and total > row_limit:
+                raise HTTPException(413, 'Row budget exceeded. Rolled back the current file')
             item = _identity(row, mapping, d.id)
             if item is None:
                 continue
@@ -312,7 +325,7 @@ def _index(s, d, f, root, config, ext):
         return index
 
 
-def index_file(s, d, f, root, mapping=None):
+def index_file(s, d, f, root, mapping=None, *, row_limit=None):
     """Index one immutable file inside the caller's transaction, never a directory."""
     if not f.id or f.dataset_id != d.id:
         raise ValueError('Expected a persisted file of this dataset')
@@ -331,7 +344,7 @@ def index_file(s, d, f, root, mapping=None):
         mapping = extra.get('entity_mapping')
     try:
         with s.begin_nested():
-            return _index(s, d, f, root, mapping, ext)
+            return _index(s, d, f, root, mapping, ext, row_limit)
     except (ValueError, csv.Error, RecursionError) as exc:
         if mapping is not None:
             raise HTTPException(422, f'Invalid entity mapping or data in {f.path}') from exc

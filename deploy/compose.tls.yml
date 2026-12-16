@@ -1,0 +1,37 @@
+# Compose 2.24.4+ overlay. Use alongside compose.v2.yml, never on its own.
+services:
+  app:
+    # Publish only the proxy listener. The application and proxy share loopback.
+    ports: !override
+      - "${ATLAS_TLS_BIND:-127.0.0.1}:${ATLAS_TLS_PORT:-18804}:8443"
+    command: [uvicorn, backend.main:app, --host, 127.0.0.1, --port, "8000", --proxy-headers, --forwarded-allow-ips=127.0.0.1, --no-access-log]
+    environment:
+      PUBLIC_BASE_URL: https://${ATLAS_TLS_AUTHORITY:?Set the exact public host and optional port}
+      ATLAS_ALLOW_HTTP_LOGIN: "0"
+  tls:
+    image: ${ATLAS_NGINX_IMAGE:-nginx:alpine}
+    network_mode: service:app
+    depends_on:
+      app:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+    user: "${ATLAS_TLS_UID:?Set TLS file owner UID}:${ATLAS_TLS_GID:?Set TLS file owner GID}"
+    entrypoint: [nginx, -c, /etc/nginx/nginx.conf, -g, "daemon off;"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    volumes:
+      - type: bind
+        source: ./nginx-atlas.conf
+        target: /etc/nginx/nginx.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ATLAS_TLS_DIR:?Set the absolute certificate directory outside the checkout}
+        target: /etc/atlas-tls
+        read_only: true
+        bind:
+          create_host_path: false

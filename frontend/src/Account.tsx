@@ -15,6 +15,11 @@ interface User {
   email: string;
   scopes: string[];
 }
+interface LoginStatus {
+  ready: boolean;
+  domains: string[];
+  message: string;
+}
 interface Token {
   id: string;
   name: string;
@@ -131,6 +136,9 @@ function Login({
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
+  const status = useApi<LoginStatus>(token || sent ? null : auth + '/status');
+  const domains = status.data?.domains ?? [];
+  const canSend = status.data?.ready === true && domains.length > 0;
   useEffect(() => {
     if (wait > 0) {
       const t = setTimeout(() => setWait(wait - 1), 1000);
@@ -139,7 +147,7 @@ function Login({
   }, [wait]);
   async function submit(event: FormEvent, resend = false) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (!token && !sent && !canSend)) return;
     setBusy(true);
     setError('');
     try {
@@ -158,13 +166,38 @@ function Login({
       setBusy(false);
     }
   }
+  if (!token && !sent && !canSend) {
+    return (
+      <Modal title="登录 Polymer Atlas" close={close}>
+        <div className="stack">
+          <p className="dim" role="status">
+            {status.loading
+              ? '正在检查邮箱登录服务…'
+              : status.data?.message || '暂时无法检查登录服务。你仍可浏览数据目录和部分样本。'}
+          </p>
+          {!status.loading && (
+            <div className="line">
+              <button className="btn" type="button" onClick={status.retry}>
+                重新检查
+              </button>
+              <button className="btn primary" type="button" onClick={close}>
+                继续浏览
+              </button>
+            </div>
+          )}
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal title="登录 Polymer Atlas" close={close} locked={busy}>
       <form className="stack" onSubmit={submit}>
         <p className="dim">
           {token
             ? '确认使用邮件中的一次性链接登录。'
-            : '使用厦门大学邮箱免密登录，默认支持 @xmu.edu.cn 和 @stu.xmu.edu.cn。下载和发布记录将关联到你的账号。'}
+            : sent
+              ? '请打开厦门大学邮箱中的一次性登录链接，或在下方输入六位验证码。有效期为 10 分钟。'
+              : `使用厦门大学邮箱免密登录，支持 ${domains.map((d) => '@' + d).join('、')}。首次验证后自动注册。`}
         </p>
         {!token && (
           <>
@@ -178,7 +211,7 @@ function Login({
                 value={email}
                 onChange={(e) => setEmail(e.target.value.trim())}
                 disabled={sent || busy}
-                placeholder="name@xmu.edu.cn"
+                placeholder={sent ? undefined : `name@${domains[0]}`}
               />
             </label>
             {sent && (

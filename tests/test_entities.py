@@ -163,6 +163,30 @@ def test_explicit_manifest_and_atomic_rebuild(archive, tmp_path):
         assert s.scalar(select(func.count()).select_from(Evidence)) == 1
 
 
+def test_resumable_manifest_budget_and_retry(archive, tmp_path):
+    from scripts.index_entities import resume_manifest
+    c, publish, _, sessions, _ = archive
+    publish('one', 'a.csv', 'polymer\nPolyethylene\n', index=False)
+    publish('one', 'b.csv', 'polymer\nPolypropylene\nPolystyrene\n', index=False)
+    plan = [dict(dataset='one', path=f'{k}.csv', revision='2', mapping={'name': 'polymer'}) for k in 'ab']
+    with sessions() as s:
+        engine = s.get_bind()
+    def apply(rows, size=4096):
+        return resume_manifest(engine, tmp_path, plan, apply=True, max_input_bytes=size, max_rows=rows)
+    with pytest.raises(ValueError, match='Input budget'):
+        apply(3, 1)
+    assert search(c, '聚乙烯')['total'] == 0
+    with pytest.raises(HTTPException, match='Row budget'):
+        apply(2)
+    assert search(c, '聚乙烯')['total'] == 1 and search(c, '聚丙烯')['total'] == 0
+    a, b = apply(2)
+    assert a['skipped'] and b['mapped_rows'] == 2
+    assert all(row['skipped'] for row in apply(1, 1))
+    plan[0]['mapping'] = {'structure': 'polymer'}
+    with pytest.raises(ValueError, match='Existing mapping differs'):
+        apply(3)
+
+
 def test_invalid_explicit_mapping_and_failed_publish(archive):
     c, publish, _, sessions, _ = archive
     with pytest.raises(HTTPException) as invalid:

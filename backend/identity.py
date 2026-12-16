@@ -106,25 +106,45 @@ class NewToken(Grant):
     scopes: list[Literal['read', 'write']] = Field(default_factory=lambda: ['read'], min_length=1, max_length=2)
 
 
+def _domains() -> list[str]:
+    configured = os.getenv('ATLAS_EMAIL_DOMAINS', 'xmu.edu.cn,stu.xmu.edu.cn')
+    names = (name.strip().lower() for name in configured.split(','))
+    label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+    return list(dict.fromkeys(name for name in names if len(name) <= 148
+                              and re.fullmatch(rf'{label}(?:\.{label})+', name)))
+
+
 def _email(value: str) -> str:
-    allowed = {d.strip().lower() for d in os.getenv('ATLAS_EMAIL_DOMAINS', 'xmu.edu.cn,stu.xmu.edu.cn').split(',')}
     local, _, domain = value.lower().partition('@')
     if not (value.isascii() and len(value) <= 150 and len(local) <= 64
             and re.fullmatch(r'[a-z0-9_+-]+(?:\.[a-z0-9_+-]+)*', local)
-            and re.fullmatch(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+', domain) and domain in allowed):
+            and domain in _domains()):
         raise HTTPException(422, '请使用允许的学校邮箱地址')
     return value.lower()
 
 
-def _send_email(recipient: str, link: str, code: str):
-    host = os.environ['SMTP_HOST']
+def _mail_settings():
+    host = os.getenv('SMTP_HOST', '').strip()
     mode = os.getenv('SMTP_SECURITY', 'ssl').lower()
     port = int(os.getenv('SMTP_PORT') or (465 if mode == 'ssl' else 587))
     user = os.getenv('SMTP_USER')
     password = os.getenv('SMTP_PASSWORD')
-    sender = os.getenv('SMTP_FROM') or user
-    if not host or not sender or mode not in {'ssl', 'starttls'} or bool(user) != bool(password):
+    sender = os.getenv('SMTP_FROM') or user or ''
+    if (not host or re.search(r'[\s/@]', host) or not 1 <= port <= 65535
+            or mode not in {'ssl', 'starttls'} or bool(user) != bool(password)
+            or (user and (not user.strip() or not password.strip()))):
         raise ValueError('Invalid SMTP settings')
+    header = EmailMessage()
+    header['From'] = sender
+    address = header['From']
+    if (address.defects or len(address.addresses) != 1 or not address.addresses[0].username
+            or not address.addresses[0].domain):
+        raise ValueError('Invalid sender')
+    return host, port, mode, user, password, sender
+
+
+def _send_email(recipient: str, link: str, code: str):
+    host, port, mode, user, password, sender = _mail_settings()
     message = EmailMessage()
     message['From'], message['To'] = sender, recipient
     message['Subject'] = 'Polymer Atlas 登录验证'
@@ -253,18 +273,37 @@ def register(app, sessions, require, base_url, secret):
     def keyed(text):
         return hmac.digest(secret.encode(), text.encode(), 'sha256').hex()
 
-    def login_ready(request: Request):
-        _csrf(request)
-        if (not secret or public.query or public.fragment or public.username or public.password
-                or not (secure or public.hostname in {'localhost', '127.0.0.1', '::1'}
-                        or os.getenv('ATLAS_ALLOW_HTTP_LOGIN') == '1')):
-            raise HTTPException(503, '请先配置安全的登录地址及服务密钥')
+    def login_configured():
+        return bool(secret and secret.strip() and public.hostname and public.path in ('', '/')
+                    and not (public.query or public.fragment or public.username or public.password)
+                    and (secure or (public.scheme == 'http' and (
+                        public.hostname in {'localhost', '127.0.0.1', '::1'}
+                        or os.getenv('ATLAS_ALLOW_HTTP_LOGIN') == '1'))))
+
+    def can_send():
+        # This check is local and must never disclose or contact the mail server.
+        try:
+            _mail_settings()
+        except Exception:
+            return False
+        return callable(app.state.identity_send)
+
+    unavailable = '邮箱登录暂未开放。你仍可浏览数据目录、检索聚合物、查看数据卡和部分样本。'
 
     router = APIRouter(prefix=PREFIX, route_class=_PrivateRoute)
 
+    @router.get('/status')
+    def status():
+        """仅检查邮箱登录配置是否完整，不连接邮件服务器或测试实际投递。"""
+        domains = _domains()
+        ready = bool(domains) and login_configured() and can_send()
+        return {'ready': ready, 'domains': domains, 'message': '邮箱登录配置已就绪。' if ready else unavailable}
+
     @router.post('/start', status_code=202)
     def start(body: Start, request: Request):
-        login_ready(request)
+        _csrf(request)
+        if not status()['ready']:
+            raise HTTPException(503, unavailable)
         email = _email(body.email)
         timestamp = int(time.time())
         link = secrets.token_urlsafe(32)
@@ -291,7 +330,10 @@ def register(app, sessions, require, base_url, secret):
 
     @router.post('/verify')
     def verify(body: Verify, request: Request, response: Response):
-        login_ready(request)
+        _csrf(request)
+        # A working mail relay is not needed to redeem a previously issued challenge.
+        if not login_configured():
+            raise HTTPException(503, unavailable)
         timestamp = int(time.time())
         if body.token is not None and body.email is None and body.code is None:
             if not re.fullmatch(r'[A-Za-z0-9_-]{43}', body.token):

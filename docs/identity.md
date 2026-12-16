@@ -25,6 +25,7 @@
 
 | 请求 | 参数与结果 |
 | --- | --- |
+| `GET /status` | 返回 `ready`、`domains`、`message`。仅检查本地配置，不连接邮件服务器。配置齐全仍需验证邮件投递和站点证书。未就绪时网页保留继续浏览和重新检查入口 |
 | `POST /start` | 传入 `email`，邮件服务器接受后返回 202 以及 `expires_in` 和 `retry_after`，单位为秒 |
 | `POST /verify` | 二选一。传入 `email` 和六位字符串 `code`，或只传入 `token`。成功后返回 `email`、`scopes` 并设置仅服务端可读的 HttpOnly 会话 Cookie，有效 12 小时 |
 | `GET /me` | 返回当前 `email` 和 `scopes`。支持网页会话和个人令牌，旧版令牌中手工填写的所有者不能充当已验证账号 |

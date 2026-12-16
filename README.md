@@ -8,7 +8,7 @@
 
 | 使用目的 | 文档 |
 | --- | --- |
-| 在服务器部署并验收 | [部署和试运行记录](deploy/V2.md) · [邮箱认证](docs/identity.md) |
+| 在服务器部署并验收 | [部署和试运行记录](deploy/V2.md) · [邮箱认证](docs/identity.md) · [加密入口](docs/tls.md) |
 | 使用 Python 或本地智能助手 | [Python 客户端](docs/sdk.md) · [跨库对象索引](docs/entities.md) |
 | 上传和发布 | [批次协议、错误报告和重试](docs/batches.md) |
 | 探索样本 | [工作台格式和限制](docs/studio.md) |

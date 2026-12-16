@@ -14,6 +14,7 @@ COPY backend/ ./backend/
 COPY scripts/index_entities.py ./scripts/
 COPY deploy/initial-index.json ./deploy/
 COPY deploy/standardized-index.json ./deploy/
+COPY deploy/structures-index.json deploy/polybench-index.json ./deploy/
 COPY sdk/polymer_atlas/ ./sdk/polymer_atlas/
 COPY --from=web /build/dist ./frontend/dist
 RUN chmod -R a+rX /app/backend /app/frontend && groupadd -g 10001 atlas && useradd -u 10001 -g atlas -M atlas && mkdir -p /data && chown atlas:atlas /data

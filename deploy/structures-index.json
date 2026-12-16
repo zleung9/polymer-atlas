@@ -1,0 +1,7 @@
+[
+  {"dataset":"02-pi1m","revision":"1","path":"PI1M/PI1M_v2.csv","mapping":{"structure":"SMILES","subset":"PI1M_v2","kind":"generated"}},
+  {"dataset":"20-openpoly","revision":"1","path":"ml_polymer_data.csv","mapping":{"structure":"smiles","subset":"OpenPoly","kind":"prediction"}},
+  {"dataset":"07-polyone","revision":"1","path":"polyOne_aa.parquet","mapping":{"structure":"smiles","subset":"polyOne_aa","kind":"prediction"}},
+  {"dataset":"02-pi1m","revision":"1","path":"PI1M/PI1M.csv","mapping":{"structure":"SMILES","subset":"PI1M","kind":"generated"}},
+  {"dataset":"standardized-data","revision":"1","path":"phase5_20261018T235107+0800/entities/source=pi1m/entities.parquet","mapping":{"structure":"structure_raw","record_id":"entity_id","subset":"pi1m","kind":"derived"}}
+]

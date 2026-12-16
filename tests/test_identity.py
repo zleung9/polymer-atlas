@@ -22,6 +22,10 @@ AUTH = '/api/v1/auth'
 @pytest.fixture
 def site(tmp_path, monkeypatch):
     monkeypatch.delenv('ATLAS_EMAIL_DOMAINS', raising=False)
+    monkeypatch.setenv('SMTP_HOST', 'smtp.test')
+    monkeypatch.setenv('SMTP_FROM', 'service@example.test')
+    for name in ('SMTP_USER', 'SMTP_PASSWORD', 'SMTP_SECURITY', 'SMTP_PORT'):
+        monkeypatch.delenv(name, raising=False)
     engine, sessions = database('sqlite:///' + str(tmp_path / 'identity.db'))
     app = FastAPI()
     admin = 'Bearer ' + secrets.token_hex(32)
@@ -265,3 +269,66 @@ def test_smtp_requires_encryption(monkeypatch, mode):
     monkeypatch.setenv('SMTP_SECURITY', 'plain')
     with pytest.raises(ValueError):
         auth._send_email(EMAIL, ROOT, '012345')
+
+
+@pytest.fixture
+def configured(site, monkeypatch):
+    site.app.state.identity_send = auth._send_email
+    monkeypatch.setenv('SMTP_SECURITY', 'starttls')
+    monkeypatch.setenv('SMTP_HOST', 'not-public.mail.test')
+    monkeypatch.setenv('SMTP_PORT', '587')
+    monkeypatch.setenv('SMTP_FROM', 'Atlas <service@example.test>')
+    monkeypatch.setenv('SMTP_USER', 'not-public-user')
+    monkeypatch.setenv('SMTP_PASSWORD', secrets.token_hex(12))
+    monkeypatch.setattr(auth.smtplib, 'SMTP', lambda *a, **kw: pytest.fail('Unexpected mail connection'))
+    monkeypatch.setattr(auth.smtplib, 'SMTP_SSL', lambda *a, **kw: pytest.fail('Unexpected mail connection'))
+    return site
+
+
+def test_status_is_public_private_and_read_only(configured, monkeypatch):
+    monkeypatch.setenv('ATLAS_EMAIL_DOMAINS', ' XMU.edu.cn, xmu.edu.cn,stu.xmu.edu.cn,invalid@domain.org,')
+    with TestClient(configured.app, base_url=ROOT) as c:
+        response = c.get(AUTH + '/status')
+        assert response.status_code == 200 and response.headers['Cache-Control'] == 'no-store'
+        assert response.json() == {'ready': True, 'domains': ['xmu.edu.cn', 'stu.xmu.edu.cn'],
+                                   'message': '邮箱登录配置已就绪。'}
+        assert not response.cookies
+        monkeypatch.setenv('SMTP_USER', '')
+        monkeypatch.setenv('SMTP_PASSWORD', '')
+        assert c.get(AUTH + '/status').json()['ready'] is True
+    with configured.sessions() as s:
+        for model in (auth.Account, auth.Challenge, auth.Limit, ApiToken, AuditLog):
+            assert not s.scalar(select(model))
+
+
+@pytest.mark.parametrize('name,value', [
+    ('SMTP_HOST', ''), ('SMTP_SECURITY', 'plain'), ('SMTP_PORT', 'abc'), ('SMTP_PORT', '65536'),
+    ('SMTP_USER', ''), ('SMTP_PASSWORD', ''), ('SMTP_FROM', 'unusable'), ('ATLAS_EMAIL_DOMAINS', ' , '),
+])
+def test_status_unavailable_rejects_before_challenge(configured, monkeypatch, name, value):
+    monkeypatch.setenv(name, value)
+    response = configured.client.get(AUTH + '/status')
+    assert response.status_code == 200 and not response.json()['ready']
+    assert '浏览' in response.json()['message'] and 'not-public' not in response.text
+    rejected = configured.client.post(AUTH + '/start', json={'email': EMAIL})
+    assert rejected.status_code == 503 and rejected.json()['detail'] == response.json()['message']
+    with configured.sessions() as s:
+        assert s.get(auth.Challenge, EMAIL) is None
+        assert not s.scalar(select(auth.Limit))
+
+
+@pytest.mark.parametrize('url,secret', [('http://atlas.test', 'synthetic'), (ROOT, ''), (ROOT + '?v=1', 'synthetic')])
+def test_status_requires_secure_origin_and_secret(configured, monkeypatch, url, secret):
+    monkeypatch.delenv('ATLAS_ALLOW_HTTP_LOGIN', raising=False)
+    app = FastAPI()
+    auth.register(app, configured.sessions, lambda _: lambda: None, url, secret)
+    with TestClient(app) as c:
+        assert c.get(AUTH + '/status').json()['ready'] is False
+
+
+def test_mail_outage_does_not_break_existing_link(site, monkeypatch):
+    link, _ = start(site)
+    site.app.state.identity_send = auth._send_email
+    monkeypatch.delenv('SMTP_HOST', raising=False)
+    assert site.client.get(AUTH + '/status').json()['ready'] is False
+    assert site.client.post(AUTH + '/verify', json={'token': link}).status_code == 200
