@@ -106,8 +106,8 @@ def test_resume_restart_checksum_range_and_snapshot(env):
         f = complete(c, u).json()
         assert f['sha256'] == hashlib.sha256(payload).hexdigest()
         assert complete(c, u).json()['id'] == f['id']
-        assert c.get('/api/files/' + f['id'] + '/download').content == payload
-        partial = c.get('/api/files/' + f['id'] + '/download', headers={'Range': 'bytes=1-4'})
+        assert c.get('/api/files/' + f['id'] + '/download', headers=AUTH).content == payload
+        partial = c.get('/api/files/' + f['id'] + '/download', headers={**AUTH, 'Range': 'bytes=1-4'})
         assert partial.status_code == 206
         assert partial.content == payload[1:5]
         assert c.get('/api/files/' + f['id'] + '/preview').json()['content'] == payload.decode()
@@ -153,7 +153,7 @@ def test_symlink_download_and_preview_bounds(client, env):
     target = env[0] / storage
     target.unlink()
     target.symlink_to('/etc/passwd')
-    assert client.get('/api/files/' + f['id'] + '/download').status_code == 400
+    assert client.get('/api/files/' + f['id'] + '/download', headers=AUTH).status_code == 400
 
 
 def test_mcp_streamable_protocol_and_auth(client):
@@ -183,6 +183,59 @@ def test_unconfigured_auth_is_closed(env):
         assert c.post('/mcp/', json={}).status_code == 503
 
 
+def test_v1_tokens_scopes_audit_and_token_protected_transfer(client):
+    d = dataset(client)
+    assert client.get('/api/v1').status_code == 200
+    assert client.get('/api/v1/datasets').status_code == 401
+    assert client.get('/api/v1/datasets', headers=AUTH).json()['total'] == 1
+
+    reader_response = client.post('/api/v1/tokens', headers=AUTH, json={'name': 'reader', 'owner': 'lab', 'scopes': ['read']})
+    assert reader_response.status_code == 201, reader_response.text
+    reader_token = reader_response.json()['token']
+    reader = {'Authorization': f'Bearer {reader_token}'}
+    assert reader_token.startswith('pat_')
+    assert client.get('/api/v1/datasets', headers=reader).status_code == 200
+    assert client.post('/api/v1/uploads', headers=reader, json={'dataset_id': d['id'], 'path': 'x.txt', 'size': 1}).status_code == 403
+
+    writer_response = client.post('/api/v1/tokens', headers=AUTH, json={'name': 'writer', 'scopes': ['read', 'write']})
+    writer = {'Authorization': f"Bearer {writer_response.json()['token']}"}
+    begin_response = client.post('/api/v1/uploads', headers=writer, json={'dataset_id': d['id'], 'path': 'v1.txt', 'size': 5})
+    assert begin_response.status_code == 201, begin_response.text
+    upload = begin_response.json()
+    assert upload['upload_url'].endswith('/api/v1/uploads/' + upload['id'])
+    assert client.patch(upload['upload_url'], headers={**writer, 'Upload-Offset': '0'}, content=b'hello').status_code == 200
+    complete_response = client.post(upload['upload_url'] + '/complete', headers=writer)
+    assert complete_response.status_code == 200, complete_response.text
+    f = complete_response.json()
+
+    downloaded = client.get('/api/v1/files/' + f['id'] + '/download', headers=reader)
+    assert downloaded.status_code == 200 and downloaded.content == b'hello'
+    assert client.get('/api/v1/files/' + f['id'] + '/download').status_code == 401
+
+    uploads = client.get('/api/v1/audit-logs?action=upload.complete', headers=AUTH).json()
+    assert uploads['total'] == 1
+    assert uploads['items'][0]['file_id'] == f['id']
+    assert uploads['items'][0]['bytes'] == 5
+    downloads = client.get('/api/v1/audit-logs?action=download&file_id=' + f['id'], headers=AUTH).json()
+    assert downloads['total'] == 1
+    assert downloads['items'][0]['actor'] == 'reader <lab>'
+    assert downloads['items'][0]['bytes'] == 5
+    denied = client.get('/api/v1/audit-logs?action=auth.denied', headers=AUTH).json()
+    assert denied['total'] >= 1
+
+    assert client.get('/api/v1/tokens', headers=reader).status_code == 403
+    assert client.post('/api/v1/tokens/' + reader_response.json()['id'] + '/revoke', headers=AUTH).status_code == 200
+    assert client.get('/api/v1/datasets', headers=reader).status_code == 401
+
+
+def test_v1_upload_requires_token_and_ambiguity(client):
+    d = dataset(client)
+    assert client.post('/api/v1/uploads', json={'dataset_id': d['id'], 'path': 'x.txt', 'size': 1}).status_code == 401
+    assert client.get('/api/v1/openapi.json').status_code == 200
+    assert '/api/v1/uploads' in client.get('/api/v1/openapi.json').json()['paths']
+    assert client.get('/api-guide').status_code == 200
+
+
 def test_completion_recovers_rename_before_database_commit(client, env):
     d = dataset(client)
     u = begin(client, d, content=b'abc')
@@ -191,7 +244,7 @@ def test_completion_recovers_rename_before_database_commit(client, env):
     destination.parent.mkdir(parents=True)
     (env[0] / 'uploads' / (u['id'] + '.part')).rename(destination)
     f = complete(client, u).json()
-    assert client.get('/api/files/' + f['id'] + '/download').content == b'abc'
+    assert client.get('/api/files/' + f['id'] + '/download', headers=AUTH).content == b'abc'
 
 
 def test_preview_limits_for_large_imported_files(env):

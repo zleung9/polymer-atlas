@@ -21,7 +21,6 @@ import {
   ChevronRight,
   Copy,
   Database,
-  Download,
   ExternalLink,
   FileText,
   Files,
@@ -84,6 +83,10 @@ function App() {
             <Terminal size={18} />
             MCP 接入
           </NavLink>
+          <a href="/api-guide">
+            <BookOpen size={18} />
+            API 文档
+          </a>
         </nav>
         <div className="sidebar-note">
           <Network size={25} />
@@ -678,7 +681,7 @@ function FileBrowser({ dataset }: { dataset: Dataset }) {
       <div className="file-heading">
         <div>
           <h3>归档文件</h3>
-          <p>浏览原始文件，预览内容并下载使用。</p>
+          <p>浏览原始文件并预览有限内容；完整文件通过带令牌的 API 下载。</p>
         </div>
         <SearchBox value={search} onChange={setSearch} placeholder="搜索文件名或路径…" />
       </div>
@@ -711,13 +714,6 @@ function FileBrowser({ dataset }: { dataset: Dataset }) {
                     <td>
                       <div className="file-actions">
                         <button onClick={() => setPreview(f)}>预览</button>
-                        <a
-                          href={`/api/files/${encodeURIComponent(f.id)}/download`}
-                          aria-label={`下载 ${f.path}`}
-                          title="下载原始文件"
-                        >
-                          <Download size={16} />
-                        </a>
                       </div>
                     </td>
                   </tr>
@@ -732,7 +728,8 @@ function FileBrowser({ dataset }: { dataset: Dataset }) {
       )}
       <div className="file-footnote">
         <Info size={14} />
-        预览仅读取有限内容；下载可获取完整原始文件。
+        预览仅读取有限内容。下载请使用 <a href="/api-guide">令牌 API</a>
+        ，每次下载都会记录在审计日志中。
       </div>
       {preview && <PreviewModal file={preview} onClose={() => setPreview(null)} />}
     </div>
@@ -824,7 +821,7 @@ function PreviewModal({ file, onClose }: { file: DataFile; onClose: () => void }
             <div className="state">
               <FileText size={30} />
               <h3>此文件格式暂不支持预览</h3>
-              <p>请下载后使用对应的科研软件打开。</p>
+              <p>请通过令牌 API 下载后，使用对应的科研软件打开。</p>
             </div>
           )}
         </div>
@@ -833,10 +830,6 @@ function PreviewModal({ file, onClose }: { file: DataFile; onClose: () => void }
             {bytes(file.size)}
             {result.data?.truncated ? ' · 仅展示部分内容' : ''}
           </span>
-          <a className="button primary" href={`/api/files/${encodeURIComponent(file.id)}/download`}>
-            <Download size={15} />
-            下载原始文件
-          </a>
         </footer>
         {file.sha256 && <div className="checksum">SHA-256: {file.sha256}</div>}
       </div>
@@ -948,14 +941,14 @@ function McpDocs({ dataset }: { dataset?: Dataset }) {
       <div className="data-notice">
         <Info size={18} />
         <p>
-          访问令牌仅保存在你的本地环境或客户端密钥配置中。浏览数据无需令牌；MCP
-          调用与写入操作需要授权。
+          访问令牌仅保存在你的本地环境或客户端密钥配置中。浏览数据无需令牌；MCP 调用、API 上传与 API
+          下载都需要授权，上传和下载会写入审计日志。
         </p>
       </div>
       <h3>02 / 发现与读取数据</h3>
       <p>
         使用 search_datasets 检索研究主题，再通过 get_dataset、list_files 查看详情，以
-        get_download_url 获取真实文件下载地址。
+        get_download_url 获取文件下载地址。下载地址同样要求携带 Bearer 令牌，不能匿名访问。
       </p>
       <Code>{`search_datasets({"q": "${dataset?.name || '高分子'}"})\n${dataset ? `get_dataset({"identifier": "${dataset.slug}"})` : 'get_dataset({"identifier": "<数据集标识>"})'}`}</Code>
       <h3>03 / 上传本地研究文件</h3>

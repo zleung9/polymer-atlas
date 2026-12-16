@@ -1,9 +1,11 @@
 # Polymer Atlas · 课题组数据平台
 
-参考书生端砚“科学数据”页面的信息布局与视觉风格，整理聚合物科研数据。第一版使用浏览器浏览、检索和下载，通过 MCP（Model Context Protocol，模型上下文协议）上传和提交版本；**没有主动扫描、监听目录或定时采集功能**。
+参考书生端砚“科学数据”页面的信息布局与视觉风格，整理聚合物科研数据。网页用于浏览、检索和预览；**上传和下载统一通过带令牌的固定 HTTP API 完成**，MCP（Model Context Protocol，模型上下文协议）作为 AI 客户端的可选入口。**没有主动扫描、监听目录或定时采集功能**。
 
 - 网站：<http://10.26.15.53:18802/dataset>
 - MCP 端点：<http://10.26.15.53:18802/mcp/>
+- 固定 API：<http://10.26.15.53:18802/api/v1>
+- API 指南：<http://10.26.15.53:18802/api-guide>
 - 服务健康：<http://10.26.15.53:18802/api/health>
 - 接口文档：<http://10.26.15.53:18802/docs>
 
@@ -17,12 +19,13 @@
 
 - 米白背景、固定左导航、筛选标签、精选数据集、科学图案封面、数据集卡片。
 - 搜索、研究领域和标签筛选、可用状态筛选、排序、分页。
-- 数据集概述、表格与来源说明，分页文件清单、搜索、文本与 CSV/TSV 预览、下载。
+- 数据集概述、表格与来源说明，分页文件清单、搜索、文本与 CSV/TSV 预览。
 - CLI（Command-Line Interface，命令行界面）/MCP 接入说明和可运行的本地文件传输客户端。
-- 分块续传、大小和 SHA-256（256 位安全散列算法）校验、不可变文件、版本文件清单。
+- 固定 `/api/v1` 上传下载接口：上传下载都必须携带令牌，分块续传、大小和 SHA-256（256 位安全散列算法）校验、不可变文件、版本文件清单。
+- 令牌分级（只读 `read` / 写入 `write` / 管理 `admin`）和上传下载审计日志。
 - PostgreSQL 元信息持久化；独立归档目录与新上传对象目录。
 
-第一版的权限模型是**内网共享阅读 + 访问令牌授权写入/MCP**。所有能访问网站的内网用户可以浏览、预览和下载当前归档；持有令牌的客户端可以创建数据集、上传和提交版本。尚未实现个人账号、项目级访问隔离、多用户独立令牌或公开互联网访问。当前 HTTP 地址应在受信内网使用；跨不可信网络应通过学校 VPN（Virtual Private Network，虚拟专用网络）、SSH（Secure Shell，安全外壳协议）隧道或配置 HTTPS（加密的超文本传输协议）入口访问。
+权限模型是**浏览公开 + 令牌授权传输**。内网用户可以浏览元信息和有限预览，但网页不提供匿名下载；上传和下载都必须携带 `Authorization: Bearer <token>`，每次上传与下载写入审计日志。管理员可以签发带 `read` 或 `write` 权限的成员令牌。尚未实现个人账号、项目级访问隔离或公开互联网访问。当前 HTTP 地址应在受信内网使用；跨不可信网络应通过学校 VPN（Virtual Private Network，虚拟专用网络）、SSH（Secure Shell，安全外壳协议）隧道或配置 HTTPS（加密的超文本传输协议）入口访问。
 
 ## 首批数据
 
@@ -65,6 +68,55 @@ Crystal16、Polymer-Scholar、HTP-MD 只有入口或说明，不能把它们当�
 
 `/share` 是服务器已有的网络文件系统挂载，独立目录不会占用 Docker 容器可写层。CPU75 重建应用容器不会删除数据。网络存储不可用时文件读写会受影响；不要在共享存储失联时将空目录当作正常归档。
 
+## 固定上传下载 API
+
+版本化前缀为 `/api/v1`，完整说明见站内 [API 指南](frontend/public/api-guide.html) 或 <http://10.26.15.53:18802/api-guide>。所有上传和下载都要求 `Authorization: Bearer <token>`。
+
+| 方法 | 路径 | 权限 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/v1/datasets` | read | 数据集目录 |
+| GET | `/api/v1/datasets/{id}` | read | 数据集元信息 |
+| GET | `/api/v1/datasets/{id}/files` | read | 文件清单 |
+| POST | `/api/v1/uploads` | write | 创建上传会话 |
+| PATCH | `/api/v1/uploads/{id}` | write | 按 `Upload-Offset` 分块写入 |
+| POST | `/api/v1/uploads/{id}/complete` | write | 校验大小与 SHA-256 |
+| GET | `/api/v1/files/{id}/download` | read | 下载文件，支持 Range |
+| POST | `/api/v1/tokens` | admin | 签发成员令牌 |
+| GET | `/api/v1/audit-logs` | admin | 查询上传下载审计 |
+
+管理员使用部署时的 `API_TOKEN` 签发成员令牌；明文只在创建响应中出现一次：
+
+```bash
+curl -s -X POST http://10.26.15.53:18802/api/v1/tokens \
+  -H "Authorization: Bearer $ATLAS_ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"zhangsan-laptop","owner":"张三","scopes":["read","write"]}'
+```
+
+上传示例：
+
+```bash
+BASE=http://10.26.15.53:18802
+TOKEN=<成员令牌>
+curl -s -X POST "$BASE/api/v1/uploads" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"dataset_id":"01-radonpy","path":"run-001/result.csv","size":1048576}'
+# 返回 id 后，按 Upload-Offset 顺序 PATCH 分块到 /api/v1/uploads/<id>
+curl -s -X POST "$BASE/api/v1/uploads/<id>/complete" -H "Authorization: Bearer $TOKEN"
+```
+
+下载示例：
+
+```bash
+curl -fL "$BASE/api/v1/files/<file_id>/download" -H "Authorization: Bearer $TOKEN" -o result.csv
+```
+
+审计日志可按动作、令牌、数据集、文件或上传会话过滤：
+
+```bash
+curl -s "$BASE/api/v1/audit-logs?action=download&limit=20" -H "Authorization: Bearer $ATLAS_ADMIN_TOKEN"
+```
+
 ## MCP 配置
 
 支持 Streamable HTTP 且能配置请求头的客户端，可以使用下面的结构。不同客户端配置文件字段可能略有差异；令牌通过管理员分发，不要提交到版本库。
@@ -81,7 +133,7 @@ Crystal16、Polymer-Scholar、HTP-MD 只有入口或说明，不能把它们当�
 }
 ```
 
-工具包括 `search_datasets`、`get_dataset`、`list_files`、`create_dataset`、`begin_upload`、`get_upload_status`、`complete_upload`、`commit_version`、`get_download_url`。实际工具名称和参数可通过 MCP 的 `tools/list` 获取。
+工具包括 `search_datasets`、`get_dataset`、`list_files`、`create_dataset`、`begin_upload`、`get_upload_status`、`complete_upload`、`commit_version`、`get_download_url`。实际工具名称和参数可通过 MCP 的 `tools/list` 获取。`get_download_url` 返回的地址仍需携带令牌才能下载。
 
 示例参数：
 

@@ -85,6 +85,39 @@ class VersionFile(Base):
     file_id: Mapped[str] = mapped_column(ForeignKey('files.id'), primary_key=True)
 
 
+class ApiToken(Base):
+    """Persisted access token. Only the SHA-256 digest and a display prefix are stored."""
+    __tablename__ = 'api_tokens'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=uid)
+    name: Mapped[str] = mapped_column(String(200))
+    owner: Mapped[str] = mapped_column(String(200), default='')
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    prefix: Mapped[str] = mapped_column(String(32), default='')
+    scopes: Mapped[list] = mapped_column(JSON, default=lambda: ['read'])
+    created_at: Mapped[str] = mapped_column(String(50), default=now)
+    revoked_at: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    last_used_at: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+
+class AuditLog(Base):
+    """Append-only record of uploads, downloads and other authenticated actions."""
+    __tablename__ = 'audit_logs'
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=uid)
+    occurred_at: Mapped[str] = mapped_column(String(50), default=now, index=True)
+    token_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    actor: Mapped[str] = mapped_column(String(200), default='')
+    action: Mapped[str] = mapped_column(String(80), index=True)
+    dataset_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    file_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    upload_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    status_code: Mapped[int] = mapped_column(Integer, default=200)
+    client_ip: Mapped[str] = mapped_column(String(100), default='')
+    user_agent: Mapped[str] = mapped_column(String(512), default='')
+    request_id: Mapped[str] = mapped_column(String(80), default='')
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 def database(url):
     engine = create_engine(url, connect_args={'check_same_thread': False, 'timeout': 30} if url.startswith('sqlite') else {}, pool_pre_ping=True)
     if url.startswith('sqlite'):

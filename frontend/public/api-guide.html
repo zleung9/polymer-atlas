@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API 使用指南 · Polymer Atlas</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f3ec;
+        color: #1d3438;
+        font:
+          16px/1.75 'Noto Sans SC',
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      header {
+        background: #123e43;
+        color: #fff;
+        padding: 0.9rem max(5%, calc((100% - 64rem) / 2));
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+      header strong {
+        letter-spacing: 0.04em;
+      }
+      header a {
+        color: #d8efe9;
+        text-decoration: none;
+      }
+      main {
+        max-width: 64rem;
+        margin: 0 auto;
+        padding: 2.5rem 5% 4rem;
+        background: #fffdf8;
+        box-shadow: 0 0 0 1px #e5dfd2;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        margin: 0 0 0.4rem;
+        letter-spacing: 0.01em;
+      }
+      h2 {
+        margin: 2.6rem 0 0.7rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid #ded8c9;
+        font-size: 1.25rem;
+      }
+      h3 {
+        margin: 1.6rem 0 0.4rem;
+        font-size: 1rem;
+      }
+      p {
+        margin: 0.6rem 0;
+      }
+      a {
+        color: #14645b;
+        text-underline-offset: 0.2em;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+        background: #eff4f2;
+        padding: 0.1em 0.35em;
+        border-radius: 0.25rem;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: #16363b;
+        color: #effaf7;
+        padding: 1rem 1.1rem;
+        overflow: auto;
+        border-radius: 0.45rem;
+        font:
+          14px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+      }
+      nav {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin: 1.2rem 0 0;
+        font-size: 0.95rem;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 0.35rem 1rem;
+        margin: 0.8rem 0;
+      }
+      dt {
+        font-weight: 700;
+      }
+      dd {
+        margin: 0;
+      }
+      aside {
+        background: #edf6f1;
+        border-left: 3px solid #408875;
+        padding: 0.8rem 1rem;
+        margin: 1rem 0;
+        font-size: 0.95rem;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 0.8rem 0;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #e2ddcf;
+        padding: 0.45rem 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f1eee4;
+      }
+      section {
+        scroll-margin: 1rem;
+      }
+      .small {
+        font-size: 0.9rem;
+        color: #587072;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Polymer Atlas · 课题组数据平台</strong>
+      <a href="/dataset">返回科学数据</a>
+    </header>
+    <main>
+      <h1>API 使用指南</h1>
+      <p>
+        通过固定的 HTTP API
+        上传和下载数据集文件。上传与下载都必须携带访问令牌，每次传输都会记录到审计日志。
+      </p>
+      <nav aria-label="本页目录">
+        <a href="#auth">令牌</a>
+        <a href="#read">查询数据</a>
+        <a href="#upload">上传</a>
+        <a href="#download">下载</a>
+        <a href="#tokens">令牌管理</a>
+        <a href="#audit">审计</a>
+        <a href="#errors">错误码</a>
+        <a href="/api/v1/openapi.json">OpenAPI 规范</a>
+      </nav>
+
+      <section id="auth">
+        <h2>01 / 令牌</h2>
+        <p>
+          向平台管理员领取访问令牌。令牌以
+          <code>Authorization: Bearer &lt;token&gt;</code>
+          请求头发送，不要写进代码仓库、命令行历史或网页前端。
+        </p>
+        <p>
+          令牌有两种权限范围：<code>read</code> 可查询数据和下载文件，<code>write</code>
+          可创建上传会话并完成上传。管理员令牌（服务端
+          <code>API_TOKEN</code>）还能签发和管理成员令牌。
+        </p>
+        <aside>
+          当前站点使用 HTTP，令牌与数据在传输中不加密；请只在受信内网使用，跨网络访问应通过学校 VPN
+          或 SSH 隧道。
+        </aside>
+      </section>
+
+      <section id="read">
+        <h2>02 / 查询数据</h2>
+        <p>下列读取接口都需要令牌。</p>
+        <pre><code>BASE=http://10.26.15.53:18802
+TOKEN=...  # 管理员或成员令牌
+
+curl -s "$BASE/api/v1" -H "Authorization: Bearer $TOKEN"
+curl -s "$BASE/api/v1/datasets?page_size=10" -H "Authorization: Bearer $TOKEN"
+curl -s "$BASE/api/v1/datasets/01-radonpy" -H "Authorization: Bearer $TOKEN"
+curl -s "$BASE/api/v1/datasets/01-radonpy/files?page_size=50" -H "Authorization: Bearer $TOKEN"</code></pre>
+        <p>
+          数据集响应的 <code>id</code> 与 <code>slug</code> 都可用于定位；文件清单中的
+          <code>id</code> 用于下载。
+        </p>
+      </section>
+
+      <section id="upload">
+        <h2>03 / 上传</h2>
+        <p>
+          上传分三步：创建会话、按顺序分块写入、完成校验。服务端不会读取客户端本地路径，字节由客户端读出后通过
+          HTTP 发送。
+        </p>
+
+        <h3>创建上传会话</h3>
+        <pre><code>curl -s -X POST "$BASE/api/v1/uploads" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "dataset_id": "01-radonpy",
+    "path": "run-2026-001/result.csv",
+    "size": 1048576,
+    "sha256": "可选：64 位十六进制摘要"
+  }'</code></pre>
+        <p>
+          返回 <code>id</code> 和
+          <code>upload_url</code>。同一数据集内已存在的路径不能重复创建；新内容请使用新的批次目录。
+        </p>
+
+        <h3>分块写入</h3>
+        <pre><code>curl -s -X PATCH "$BASE/api/v1/uploads/&lt;upload_id&gt;" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Upload-Offset: 0" \
+  --data-binary @chunk-000.bin</code></pre>
+        <p>
+          <code>Upload-Offset</code> 必须等于服务端当前偏移量，响应会返回新的
+          <code>offset</code>。单片上限默认 16 MiB；中断后用
+          <code>GET /api/v1/uploads/&lt;upload_id&gt;</code>
+          查询偏移量，再从该位置续传。偏移不匹配返回 409。
+        </p>
+
+        <h3>完成并校验</h3>
+        <pre><code>curl -s -X POST "$BASE/api/v1/uploads/&lt;upload_id&gt;/complete" \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
+        <p>
+          服务端核对总大小和（可选的）SHA-256，成功后返回文件记录。重复调用已完成的上传会幂等返回同一文件。
+        </p>
+      </section>
+
+      <section id="download">
+        <h2>04 / 下载</h2>
+        <p>下载接口需要 <code>read</code> 权限令牌。网页端不提供匿名下载入口。</p>
+        <pre><code>curl -fL "$BASE/api/v1/files/&lt;file_id&gt;/download" \
+  -H "Authorization: Bearer $TOKEN" \
+  -o result.csv</code></pre>
+        <p>
+          支持 HTTP Range 断点续传。下载完成后，审计日志会记录操作者、文件、字节数、客户端 IP
+          与时间。
+        </p>
+        <p class="small">
+          也可以通过 MCP 的 <code>get_download_url</code> 获取地址，但下载请求仍需携带令牌。
+        </p>
+      </section>
+
+      <section id="tokens">
+        <h2>05 / 令牌管理</h2>
+        <p>成员令牌由管理员令牌签发，明文只在创建响应中出现一次。</p>
+        <pre><code>curl -s -X POST "$BASE/api/v1/tokens" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "zhangsan-laptop", "owner": "张三", "scopes": ["read", "write"]}'
+
+curl -s "$BASE/api/v1/tokens" -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -s -X POST "$BASE/api/v1/tokens/&lt;token_id&gt;/revoke" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</code></pre>
+        <table>
+          <thead>
+            <tr>
+              <th>字段</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>name</code></td>
+              <td>令牌用途或设备名称，写入审计日志。</td>
+            </tr>
+            <tr>
+              <td><code>owner</code></td>
+              <td>使用人，便于追溯。</td>
+            </tr>
+            <tr>
+              <td><code>scopes</code></td>
+              <td><code>read</code> 与/或 <code>write</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="audit">
+        <h2>06 / 审计日志</h2>
+        <p>上传开始、上传完成、下载、建版本等操作都会记录。管理员可按下述条件查询。</p>
+        <pre><code>curl -s "$BASE/api/v1/audit-logs?action=download&limit=20" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+curl -s "$BASE/api/v1/audit-logs?dataset_id=01-radonpy" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</code></pre>
+        <p>
+          可用过滤参数：<code>action</code>、<code>token_id</code>、<code>dataset_id</code>、<code>file_id</code>、<code>upload_id</code>；分页使用
+          <code>limit</code>（1–200）和 <code>offset</code>。
+        </p>
+        <p>
+          动作包括
+          <code>upload.begin</code
+          >、<code>upload.complete</code>、<code>download</code>、<code>dataset.create</code>、<code>dataset.update</code>、<code>version.commit</code>、<code>token.create</code>、<code>token.revoke</code>、<code>auth.denied</code>。
+        </p>
+      </section>
+
+      <section id="errors">
+        <h2>07 / 错误码</h2>
+        <dl>
+          <dt>401</dt>
+          <dd>缺少令牌、令牌错误或已撤销。</dd>
+          <dt>403</dt>
+          <dd>令牌权限不足，例如用只读令牌上传。</dd>
+          <dt>404</dt>
+          <dd>数据集、文件或上传会话不存在。</dd>
+          <dt>409</dt>
+          <dd>路径已存在、偏移量不匹配或上传未完成。</dd>
+          <dt>413</dt>
+          <dd>单个分块超过服务端上限。</dd>
+          <dt>422</dt>
+          <dd>请求字段无效，或 SHA-256 校验不一致。</dd>
+          <dt>503</dt>
+          <dd>服务端未配置 <code>API_TOKEN</code>，API 整体关闭。</dd>
+        </dl>
+      </section>
+    </main>
+  </body>
+</html>
