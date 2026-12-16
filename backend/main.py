@@ -26,7 +26,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .db import ApiToken, AuditLog, Dataset, File, Upload, Version, VersionFile, database, now, uid
 from .storage import relative_path, safe_path, upload_lock
-from . import identity
+from . import batches, entities, identity, studio
 from .mounts import require_shared
 from .transfers import TransferAudit
 
@@ -193,6 +193,9 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                      file_id: str | None = None, upload_id: str | None = None,
                      transferred: int = 0, detail: dict | None = None) -> None:
         """Append one immutable audit record. Failures here must not hide the data operation."""
+        if request is not None and hasattr(request.state, 'transfer') and action.startswith(('studio.', 'entity.')):
+            request.state.transfer.update(detail or {})
+            request.state.transfer.update(dataset_id=dataset_id, file_id=file_id)
         try:
             with sessions.begin() as s:
                 s.add(AuditLog(
@@ -290,7 +293,8 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         with sessions() as s:
             stmt = select(Dataset)
             if q:
-                stmt = stmt.where(or_(Dataset.name.icontains(q, autoescape=True), Dataset.description.icontains(q, autoescape=True), Dataset.subtitle.icontains(q, autoescape=True)))
+                stmt = stmt.where(or_(Dataset.name.icontains(q, autoescape=True), Dataset.slug.icontains(q, autoescape=True),
+                                      Dataset.description.icontains(q, autoescape=True), Dataset.subtitle.icontains(q, autoescape=True)))
             if category:
                 stmt = stmt.where(Dataset.category == category)
             if status:
@@ -802,6 +806,9 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         f, _ = resolve_file(identifier)
         return {'url': f'{base_url}/api/files/{f.id}/download', **file_json(f)}
 
+    batches.register(app, sessions, root, require, get_dataset_row, dataset_json, record_audit)
+    entities.register(app, sessions, root, require, get_dataset_row, record_audit)
+    studio.register(app, sessions, root, require, get_dataset_row, record_audit)
     app.mount('/mcp', mcp.streamable_http_app())
     dist = Path(os.getenv('FRONTEND_DIST', 'frontend/dist'))
     if dist.is_dir():

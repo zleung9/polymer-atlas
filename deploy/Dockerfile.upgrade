@@ -1,0 +1,12 @@
+# Offline ARM64 upgrade from the team's already-built, verified Atlas 1.0 image.
+# Build in an isolated directory containing only the artifacts below.
+FROM polymer-atlas:1.0
+USER root
+COPY pyarrow-*.whl /tmp/
+RUN pip install --no-index --no-cache-dir --no-deps /tmp/pyarrow-*.whl && python -c 'import pyarrow; assert pyarrow.__version__ == "25.0.1"'
+COPY --chmod=755 backend/ /app/backend/
+COPY --chmod=755 scripts/ /app/scripts/
+COPY --chmod=755 deploy/ /app/deploy/
+COPY --chmod=755 sdk/ /app/sdk/
+COPY --chmod=755 dist/ /app/frontend/dist/
+USER 32782:32769

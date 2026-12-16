@@ -1,0 +1,11 @@
+[
+  {"dataset":"12-pppdb","revision":"1","path":"tg_data.csv","mapping":{"name":"Polymer","subset":"Tg"}},
+  {"dataset":"17-polymer-md-database","revision":"1","path":"website_data/all_entries.csv","mapping":{"name":"Polymer Name","aliases":"Abbreviation","property":"Property Type","record_id":"id","kind":"simulation"}},
+  {"dataset":"09-polysol","revision":"1","path":"cstubb-PolySol-5c2863b/data/csvs/combined_solv_df_atactic_nr.csv"},
+  {"dataset":"09-polysol","revision":"1","path":"cstubb-PolySol-5c2863b/data/csvs/manual_copoly_combined_solv_df.csv"},
+  {"dataset":"13-polyid","revision":"1","path":"polyID/data/stereopolymer_input_nopush.csv"},
+  {"dataset":"01-radonpy","revision":"1","path":"RadonPy/data/PI1070.csv"},
+  {"dataset":"04-polyuniverse","revision":"1","path":"PolyUniverse/Prediction/pretrained_models/datasetA_imputed_all.csv","mapping":{"name":"Name","structure":"Smiles","record_id":"PID"}},
+  {"dataset":"08-toporg","revision":"1","path":"ToPoRg_rg2_SMILES.csv"},
+  {"dataset":"22-polybench26","revision":"1","path":"PolymerBenchmark2026/Datasets/PSMILES/PolyMetriX/Tg/Tg.csv"}
+]

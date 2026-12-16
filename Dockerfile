@@ -11,6 +11,9 @@ WORKDIR /app
 COPY deploy/python-lock.txt ./deploy/python-lock.txt
 RUN pip install --no-cache-dir -r deploy/python-lock.txt
 COPY backend/ ./backend/
+COPY scripts/index_entities.py ./scripts/
+COPY deploy/initial-index.json ./deploy/
+COPY sdk/polymer_atlas/ ./sdk/polymer_atlas/
 COPY --from=web /build/dist ./frontend/dist
 RUN chmod -R a+rX /app/backend /app/frontend && groupadd -g 10001 atlas && useradd -u 10001 -g atlas -M atlas && mkdir -p /data && chown atlas:atlas /data
 USER 10001:10001
