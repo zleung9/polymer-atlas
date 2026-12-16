@@ -1,0 +1,7 @@
+[
+  {"dataset":"standardized-data","revision":"1","path":"phase5_20261018T235107+0800/entities/source=polyid/entities.parquet","mapping":{"name":"name_raw","structure":"structure_raw","record_id":"entity_id","kind":"derived","subset":"polyid"}},
+  {"dataset":"standardized-data","revision":"1","path":"standardize_20261017T224500+0800/entities/source=polymd/entities.parquet","mapping":{"name":"name_raw","structure":"structure_raw","record_id":"entity_id","kind":"derived","subset":"polymd"}},
+  {"dataset":"standardized-data","revision":"1","path":"phase5_20261018T235107+0800/entities/source=pppdb/entities.parquet","mapping":{"name":"name_raw","structure":"structure_raw","record_id":"entity_id","kind":"derived","subset":"pppdb"}},
+  {"dataset":"standardized-data","revision":"1","path":"phase5_20261018T235107+0800/entities/source=polysol/entities.parquet","mapping":{"name":"name_raw","structure":"structure_raw","record_id":"entity_id","kind":"derived","subset":"polysol"}},
+  {"dataset":"standardized-data","revision":"1","path":"phase5_20261018T235107+0800/entities/source=radonpy/entities.parquet","mapping":{"name":"name_raw","structure":"structure_raw","record_id":"entity_id","kind":"derived","subset":"radonpy"}}
+]
