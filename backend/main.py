@@ -435,7 +435,9 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return {'kind': 'text', 'content': content, 'truncated': truncated}
 
     def begin_upload_record(body: UploadInput, principal: Principal, request: Request | None) -> dict:
-        guard_legacy()
+        if not legacy_writes:
+            info = begin_single(body, principal, request)
+            return {**info, 'upload_url': f"{base_url}/api/v1/uploads/{info['id']}"}
         with sessions.begin() as s:
             d = get_dataset_row(s, body.dataset_id)
             if s.scalar(select(File.id).where(File.dataset_id == d.id, File.path == body.path)):
@@ -455,14 +457,13 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return begin_upload_record(body, principal, request)
 
     def fetch_upload_status(identifier: str) -> dict[str, Any]:
-        guard_legacy()
         with sessions() as s:
             u = get_upload(s, identifier)
             return {'id': u.id, 'dataset_id': u.dataset_id, 'path': u.path, 'size': u.size, 'offset': u.offset, 'sha256': u.sha256, 'completed': bool(u.file_id), 'file_id': u.file_id}
 
     @app.get('/api/uploads/{identifier}')
     def upload_status(identifier: str, principal: Principal = Depends(require('write'))) -> dict[str, Any]:
-        return fetch_upload_status(identifier)
+        return fetch_upload_status(identifier) if legacy_writes else single_status(identifier, principal)
 
     def write_chunk(identifier, offset, chunk):
         # Verify identifier before using it in local lock paths.
@@ -499,16 +500,18 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     @app.patch('/api/v1/uploads/{identifier}')
     async def append_upload(identifier: str, request: Request, upload_offset: int = Header(..., ge=0),
                             principal: Principal = Depends(require('write'))):
-        guard_legacy()
         chunk = bytearray()
         async for data in request.stream():
             if len(chunk) + len(data) > max_chunk:
                 raise HTTPException(413, f'Chunk limit is {max_chunk} bytes')
             chunk.extend(data)
+        if not legacy_writes:
+            return await run_in_threadpool(append_single, identifier, upload_offset, chunk, request, principal)
         return await run_in_threadpool(write_chunk, identifier, upload_offset, chunk)
 
     def complete_upload_record(identifier: str, principal: Principal, request: Request | None) -> dict[str, Any]:
-        guard_legacy()
+        if not legacy_writes:
+            return file_json(finish_single(identifier, principal, request))
         with sessions() as s:
             get_upload(s, identifier)
         with upload_lock(root, identifier), sessions.begin() as s:
@@ -689,7 +692,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
 
     @app.get('/api/v1/uploads/{identifier}')
     def v1_upload_status(identifier: str, principal: Principal = Depends(require('write'))):
-        return fetch_upload_status(identifier)
+        return upload_status(identifier, principal)
 
     def token_json(token: ApiToken) -> dict:
         return {
@@ -789,8 +792,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
 
     @mcp.tool(name='get_upload_status')
     def tool_status(identifier: str) -> dict[str, Any]:
-        tool_actor('write')
-        return fetch_upload_status(identifier)
+        return upload_status(identifier, tool_actor('write'))
 
     @mcp.tool(name='complete_upload')
     def tool_complete(identifier: str) -> dict[str, Any]:
@@ -806,7 +808,8 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         f, _ = resolve_file(identifier)
         return {'url': f'{base_url}/api/files/{f.id}/download', **file_json(f)}
 
-    batches.register(app, sessions, root, require, get_dataset_row, dataset_json, record_audit)
+    begin_single, single_status, append_single, finish_single = batches.register(
+        app, sessions, root, require, get_dataset_row, dataset_json, record_audit)
     entities.register(app, sessions, root, require, get_dataset_row, record_audit)
     studio.register(app, sessions, root, require, get_dataset_row, record_audit)
     app.mount('/mcp', mcp.streamable_http_app())

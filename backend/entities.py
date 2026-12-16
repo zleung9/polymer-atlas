@@ -1,8 +1,12 @@
 """Published, file-local entity index. Scientific values stay in immutable files."""
 import csv
+import base64
+import datetime as dt
+import decimal
 import hashlib
 import io
 import json
+import math
 import re
 import unicodedata
 from contextlib import ExitStack
@@ -46,6 +50,7 @@ class Evidence(Base):
     entity_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     file_id: Mapped[str] = mapped_column(ForeignKey('files.id'), primary_key=True, index=True)
     row_number: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    # Text stores (byte offset, byte count). Parquet stores (row group, row in group).
     offset: Mapped[int] = mapped_column(BigInteger)
     length: Mapped[int] = mapped_column(BigInteger)
     record_id: Mapped[str] = mapped_column(Text)
@@ -63,7 +68,9 @@ _NAMES = (
     ('Polymethyl methacrylate', '聚甲基丙烯酸甲酯', 'poly(methyl methacrylate)', 'PMMA'),
 )
 _MAX_RECORD = 2 * 1024 * 1024
-_FORMATS = {'.csv', '.tsv', '.jsonl', '.ndjson'}
+_FORMATS = {'.csv', '.tsv', '.jsonl', '.ndjson', '.parquet'}
+_AUTO_PARQUET_ROWS = 250_000
+_AUTO_PARQUET_BYTES = 128 * 1024 * 1024
 _FIELDS = {
     'name': ('polymer_name', 'polymer', 'polymer name', '聚合物名称', '聚合物', '聚合物名'),
     'structure': ('psmiles', 'polymer_smiles', 'smiles_polymer', 'bigsmiles', 'smiles'),
@@ -208,6 +215,37 @@ def _columns(header, config):
     return config
 
 
+def _parquet(stream):
+    import pyarrow.parquet as pq
+    return pq.ParquetFile(stream, thrift_string_size_limit=8_000_000,
+                          thrift_container_size_limit=1_000_000, pre_buffer=False)
+
+
+def _parquet_batches(table, group, columns=None):
+    # Bound the number of decoded rows, especially on wide, array-valued DFT inputs.
+    info = table.metadata.row_group(group)
+    width = max(1, info.total_byte_size // max(1, info.num_rows))
+    size = max(1, min(512, _MAX_RECORD // width))
+    for batch in table.iter_batches(batch_size=size, row_groups=[group], columns=columns, use_threads=False):
+        if batch.nbytes > 32 * 1024 * 1024:
+            raise ValueError('Oversized Parquet batch')
+        yield batch
+
+
+def _parquet_rows(table, mapping):
+    columns = sorted({v for k, v in mapping.items() if k not in ('subset', 'kind')})
+    for group in range(table.num_row_groups):
+        position = 0
+        for batch in _parquet_batches(table, group, columns):
+            if not set(columns) <= set(batch.schema.names):
+                raise ValueError('Missing Parquet mapping column')
+            for i in range(len(batch)):
+                yield group, position, {key: batch.column(key)[i].as_py() for key in columns}
+                position += 1
+        if position != table.metadata.row_group(group).num_rows:
+            raise ValueError('Incomplete Parquet row group')
+
+
 def _store(s, terms, evidence):
     if evidence:
         dialect = postgresql if s.get_bind().dialect.name == 'postgresql' else sqlite
@@ -218,12 +256,25 @@ def _store(s, terms, evidence):
 
 
 def _index(s, d, f, root, config, ext):
-    with safe_path(root, f.storage_path).open('rb') as stream:
-        rows = _rows(stream, ext)
-        header = next(rows, [])
+    with ExitStack() as stack:
+        stream = stack.enter_context(safe_path(root, f.storage_path).open('rb'))
+        if ext == '.parquet':
+            if config is None and f.size > _AUTO_PARQUET_BYTES:
+                return None
+            table = stack.enter_context(_parquet(stream))
+            if config is None and table.metadata.num_rows > _AUTO_PARQUET_ROWS:
+                return None
+            header = table.schema_arrow.names
+            if not header or len(set(header)) != len(header):
+                raise ValueError('Missing or duplicate Parquet columns')
+        else:
+            rows = _rows(stream, ext)
+            header = next(rows, [])
         mapping = _columns(header, config)
         if not any(k in mapping for k in ('name', 'structure', 'entity_key')):
             return None
+        if ext == '.parquet':
+            rows = _parquet_rows(table, mapping)
         kind, subset = 'table', 'default'
         batch_table = Base.metadata.tables.get('batch_files')
         if batch_table is not None:
@@ -384,6 +435,43 @@ def _values(stream, f, idx, hit):
     return values
 
 
+def _json_value(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, (dt.date, dt.time)):
+        return value.isoformat()
+    if isinstance(value, (dt.timedelta, decimal.Decimal)):
+        return str(value)
+    if isinstance(value, bytes):
+        return {'base64': base64.b64encode(value).decode('ascii')}
+    if isinstance(value, dict):
+        return {k: _json_value(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json_value(v) for v in value]
+    return value
+
+
+class _ParquetReader:
+    """Page rows arrive in file order. Decode each requested group at most once."""
+    def __init__(self, table):
+        self.table = table
+        self.group = None
+
+    def read(self, group, position):
+        if self.group != group:
+            self.group = group
+            self.batches = _parquet_batches(self.table, group)
+            self.start = 0
+            self.batch = next(self.batches)
+        while position >= self.start + len(self.batch):
+            self.start += len(self.batch)
+            self.batch = next(self.batches)
+        row = self.batch.slice(position - self.start, 1)
+        if row.nbytes > _MAX_RECORD:
+            raise ValueError('Oversized Parquet evidence row')
+        return _json_value(row.to_pylist()[0])
+
+
 def _records(s, root, eid, limit, cursor, kind, prop, dataset_id, revision):
     stmt = _published(select(Evidence, FileIndex, File, Dataset.slug, Dataset.name, Version.version),
                       Evidence, revision).join(FileIndex, FileIndex.file_id == Evidence.file_id)
@@ -415,21 +503,34 @@ def _records(s, root, eid, limit, cursor, kind, prop, dataset_id, revision):
     rows = s.execute(stmt.order_by(Evidence.file_id, Evidence.row_number).limit(limit + 1)).all()
     items, remaining = [], 4 * 1024 * 1024
     with ExitStack() as stack:
-        streams = {}
+        current_file = None
         for hit, idx, f, slug, name, rev in rows[:limit]:
-            if hit.length > remaining:
-                break
-            remaining -= hit.length
             try:
-                if f.id not in streams:
-                    streams[f.id] = stack.enter_context(safe_path(root, f.storage_path).open('rb'))
-                values = _values(streams[f.id], f, idx, hit)
-            except (OSError, ValueError, csv.Error, StopIteration) as exc:
+                if current_file != f.id:
+                    stack.close()
+                    current_file = f.id
+                    stream = stack.enter_context(safe_path(root, f.storage_path).open('rb'))
+                    reader = (_ParquetReader(stack.enter_context(_parquet(stream)))
+                              if Path(f.path).suffix.lower() == '.parquet' else None)
+                if reader:
+                    values = reader.read(hit.offset, hit.length)
+                    size = len(json.dumps(values, allow_nan=False, ensure_ascii=False).encode())
+                    locator = {'row_group': hit.offset, 'row_in_group': hit.length}
+                else:
+                    values = _values(stream, f, idx, hit)
+                    size = hit.length
+                    locator = {'byte_offset': hit.offset, 'byte_length': hit.length}
+                if size > remaining:
+                    if not items:
+                        raise HTTPException(413, 'Record exceeds response budget. Download the source file.')
+                    break
+                remaining -= size
+            except (OSError, ValueError, TypeError, csv.Error, StopIteration) as exc:
                 raise HTTPException(503, 'Source record unavailable') from exc
             args = urlencode(dict(tab='files', revision=rev, file=f.id, row=hit.row_number))
             items.append(dict(dataset_id=f.dataset_id, dataset_name=name, slug=slug, revision=rev,
                               path=f.path, file_id=f.id, row_number=hit.row_number, record_id=hit.record_id,
-                              subset=idx.subset, kind=idx.kind, evidence=hit.basis, values=values,
+                              subset=idx.subset, kind=idx.kind, evidence=hit.basis, values=values, locator=locator,
                               source_url=f'/dataset/{quote(slug, safe="")}?{args}'))
     following = None
     if len(rows) > len(items):

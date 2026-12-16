@@ -154,8 +154,8 @@ def _audit(s, request, principal, b, action, item=None, transferred=0, **detail)
     # A missing audit insert aborts the transaction, including a publication.
     s.add(AuditLog(token_id=principal.token_id, actor=principal.actor[:200], action='batch.' + action,
                    dataset_id=b.dataset_id, upload_id=item.id if item else b.id, bytes=transferred,
-                   user_agent=request.headers.get('user-agent', '')[:512],
-                   client_ip=request.client.host[:100] if request.client else '',
+                    user_agent=request.headers.get('user-agent', '')[:512] if request else 'MCP',
+                    client_ip=request.client.host[:100] if request and request.client else '',
                    detail={'batch_id': b.id, **detail}))
 
 
@@ -434,3 +434,42 @@ def register(app, sessions, root, require, get_dataset_row, dataset_json, record
                 # An interrupted cleanup may leave an extra link but never loses file data.
                 pass
         return result
+
+    # Single-file compatibility calls must use the very same checks as the batch API.
+    def begin_single(body, principal, request):
+        if not body.sha256:
+            raise HTTPException(422, 'SHA-256 is required for validated single-file uploads')
+        try:
+            entry = ManifestEntry(path=body.path, size=body.size, sha256=body.sha256)
+        except ValidationError as exc:
+            raise HTTPException(422, 'Invalid upload entry') from exc
+        batch = start_batch(body.dataset_id, Start(idempotency_key='single-' + uid()), request, principal)
+        item = stage_file(batch['id'], entry, request, principal)
+        return {**item, 'id': batch['id'], 'dataset_id': batch['dataset_id']}
+
+    def single_status(batch_id, principal):
+        with sessions() as s:
+            b = _get(s, batch_id, principal, lock=False)
+            files = _files(s, b)
+            if not b.key.startswith('single-') or len(files) != 1:
+                raise HTTPException(404, 'Single-file upload not found')
+            return {**_file_json(files[0]), 'dataset_id': b.dataset_id, 'id': batch_id,
+                    'part_id': files[0].id, 'completed': b.state == 'published'}
+
+    def append_single(batch_id, offset, chunk, request, principal):
+        info = single_status(batch_id, principal)
+        item = write_chunk(batch_id, info['part_id'], offset, chunk, request, principal)
+        return {'id': batch_id, 'offset': item['offset']}
+
+    def finish_single(batch_id, principal, request):
+        info = single_status(batch_id, principal)
+        if info['offset'] != info['size']:
+            raise HTTPException(409, 'Upload is incomplete')
+        result = validate_batch(batch_id, request, principal)
+        if not result['passed']:
+            raise HTTPException(422, result['errors'])
+        published = publish_batch(batch_id, request, Publish(message='Validated upload'), principal)
+        with sessions() as s:
+            return s.get(File, published['files'][0]['file_id'])
+
+    return begin_single, single_status, append_single, finish_single

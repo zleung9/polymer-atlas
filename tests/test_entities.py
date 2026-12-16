@@ -1,15 +1,19 @@
 """Synthetic records only. Exercise the same publish transaction and manifest joins."""
 import json
 import os
+from datetime import date
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+import pyarrow as pa
+import pyarrow.parquet as pq
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
+from backend import entities
 from backend.db import Dataset, File, Version, VersionFile, database
 from backend.entities import Evidence, FileIndex, index_file, register
 
@@ -48,7 +52,7 @@ def archive(tmp_path):
                 s.add(d)
                 s.flush()
             d.version = str(int(d.version) + 1)
-            raw = text.encode()
+            raw = text if isinstance(text, bytes) else text.encode()
             f = File(dataset_id=d.id, path=path, storage_path=slug + '-' + path, size=len(raw))
             (tmp_path / f.storage_path).write_bytes(raw)
             s.add(f)
@@ -171,3 +175,52 @@ def test_invalid_explicit_mapping_and_failed_publish(archive):
     assert search(c, 'Polyethylene')['total'] == 0
     assert c.get('/api/v1/search?q=%20').status_code == 422
     assert c.get('/api/v1/entities/invisible').status_code == 404
+
+
+def parquet_bytes(data, size=2):
+    sink = pa.BufferOutputStream()
+    pq.write_table(pa.table(data), sink, row_group_size=size)
+    return sink.getvalue().to_pybytes()
+
+
+def test_parquet_projection_random_access_and_csv_delimiters(archive, monkeypatch):
+    c, publish, _, _, _ = archive
+    calls = []
+    original = entities._parquet_batches
+
+    def observe(table, group, columns=None):
+        calls.append((group, columns))
+        return original(table, group, columns)
+
+    monkeypatch.setattr(entities, '_parquet_batches', observe)
+    contents = parquet_bytes({'polymer': ['Polystyrene', None, '聚丙烯', 'Polypropylene'],
+                              'id': [1, 2, 3, 4], 'measured': [date(2026, 1, 1)] * 4,
+                              'coordinates': [[1, 2], [2, 3], [3, 4], [4, 5]]})
+    publish('etc', 'test.parquet', contents)
+    assert calls == [(0, ['id', 'polymer']), (1, ['id', 'polymer'])]
+    calls.clear()
+    summary = search(c, '聚丙烯')
+    assert summary['coverage']['mapped_rows'] == 3 and not calls
+    url = '/api/v1/entities/' + summary['items'][0]['id'] + '/records'
+    result = c.get(url, headers=AUTH).json()
+    assert calls == [(1, None)]
+    a, b = result['items']
+    assert a['row_number'] == 3 and a['locator'] == {'row_group': 1, 'row_in_group': 0}
+    assert b['locator'] == {'row_group': 1, 'row_in_group': 1}
+    assert b['values']['coordinates'] == [4, 5] and b['values']['measured'] == '2026-01-01'
+    publish('semi', 'semi.csv', 'polymer;Tg\n聚丙烯;375\n')
+    assert c.get(url, headers=AUTH, params={'dataset': 'semi'}).json()['items'][0]['values']['Tg'] == '375'
+
+
+def test_large_parquet_requires_explicit_projection(archive, monkeypatch):
+    c, publish, _, _, _ = archive
+    monkeypatch.setattr(entities, '_AUTO_PARQUET_ROWS', 1)
+    contents = parquet_bytes({'polymer': ['Polyethylene', 'polyethylene'], 'substance': ['lab:PE'] * 2})
+    publish('bulk', 'auto.parquet', contents)
+    assert search(c, 'Polyethylene')['coverage']['unmapped_files'] == 1
+    publish('bulk', 'explicit.parquet', contents, {'name': 'polymer', 'entity_key': 'substance'})
+    result = search(c, 'lab:PE')
+    assert result['total'] == 1 and result['items'][0]['record_count'] == 2
+    with pytest.raises(HTTPException) as err:
+        publish('bulk', 'bad.parquet', contents, {'name': 'missing'})
+    assert err.value.status_code == 422

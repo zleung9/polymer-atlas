@@ -47,6 +47,19 @@ print(result.json()['rows'])
 - `trajectory` 与 `configuration` 均用 `/frame`。例如 `read('frame', revision='2', subset='文件编号', index=0)`。帧号仅表示文件位置，不能凭帧号断定真实时间或模拟连续性。缺失的物理量返回空值，单位以对应版本的数据卡和原始元数据为准。
 - XYZ 及扩展 XYZ 读取原子数、注释、原子记录。支持 `Properties=species:S:1:pos:R:3:forces:R:3` 指定列偏移，支持 `Lattice`、`energy`、`Time` 和 `stress`。已通过批次校验的密度泛函理论（DFT）构型还可从 JSON、JSONL 和 Parquet 读取 `species` 或 `symbols`、`positions`、`forces`、`energy`、可选 `cell` 和 `stress`。力与坐标按原子顺序对应，晶胞与应力按文件提供的顺序展开，未推断应力符号或单位。
 
+### OPoly26 存量数据
+
+在 `19-opoly26` 中，`co/co_*.parquet` 归档分片同时提供数据表和构型视图。表格保留原文件编号，构型入口使用 `configuration:<文件编号>`。`ds.parquet` 等说明表只提供表格。按 `kind` 筛选入口，统计文件数量时按 `file_id` 去重。
+
+```python
+view = next(item for item in catalogue['items']
+            if item['kind'] == 'configuration' and item['path'] == 'OPoly26-train/co/co_12.parquet')
+frame = read('frame', revision=catalogue['revision'], subset=view['id'], index=0)
+print(frame['metadata']['configuration_id'], frame['atoms'][0])
+```
+
+构型按 `atomic_numbers` 原子序数顺序还原元素，与 `positions` 和 `atomic_forces` 逐原子对应。`elements` 仅为去重的元素种类。能量来自 `energy`，应力来自 `cauchy_stress`，全零 `cell` 在 `metadata` 中保留，绘图用 `lattice` 返回空值。若有提供，元数据同时包含计算方法、软件和 `chemical_formula_hill` 化学式。分片按行组定位，仅读取构型相关列，每批解码 32 行。单一大行组的深处仍需从该组开头顺序跳过前面的批次，可能触发超时。
+
 ## 只读查询与资源范围
 
 结构化查询语言（SQL）采用 SQLite 方言，开放一条 `SELECT` 语句和当前表 `records`。可以使用 `WHERE`、`GROUP BY`、`ORDER BY`、`LIMIT`、常用聚合与字符串函数，重复结果列请用 `AS` 取不同别名。轨迹及构型不提供 SQL 表。示例假定有 `material`、`Tg` 两列。

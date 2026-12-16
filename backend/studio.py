@@ -32,6 +32,7 @@ class Subset:
     name: str
     kind: str
     files: list[File] = field(default_factory=list)
+    adapter: str | None = None
 
     def describe(self):
         first = self.files[0]
@@ -42,7 +43,7 @@ class Subset:
                     format=next(iter(formats)) if len(formats) == 1 else 'mixed')
 
 
-def _subsets(session, dataset_id, revision):
+def _subsets(session, dataset_id, revision, slug):
     version_id = session.scalar(select(Version.id).where(
         Version.dataset_id == dataset_id, Version.version == revision))
     if not version_id:
@@ -76,6 +77,12 @@ def _subsets(session, dataset_id, revision):
         if key not in groups:
             groups[key] = Subset(label if grouped else f.id, label if grouped else f.path, kind)
         groups[key].files.append(f)
+        # Archived ColabFit configuration shards expose both the complete table
+        # and an atom-wise viewer. Dataset-level ds.parquet stays tabular.
+        if (slug == '19-opoly26' and declared is None and kind == 'table'
+                and Path(f.path).match('co/co_*.parquet')):
+            groups['configuration', f.id] = Subset('configuration:' + f.id, f.path,
+                                                    'configuration', [f], 'opoly26')
     return list(groups.values()), skipped
 
 
@@ -83,7 +90,7 @@ def _choose(groups, subset, action):
     qualified = [g for g in groups if (g.kind == 'table') == (action != 'frame')]
     if subset is not None:
         qualified = [g for g in qualified if g.id == subset] or [
-            Subset(f.id, f.path, g.kind, [f]) for g in qualified for f in g.files
+            Subset(f.id, f.path, g.kind, [f], g.adapter) for g in qualified for f in g.files
             if subset in (f.path, f.id)]
     if not qualified:
         raise HTTPException(404, 'No matching published subset for this viewer')
@@ -157,7 +164,7 @@ def register(app, sessions, root, require, get_dataset_row, record_audit):
                 revision = revision or d.version
                 audit['dataset_id'] = d.id
                 audit['detail']['revision'] = revision
-                groups, skipped = _subsets(session, d.id, revision)
+                groups, skipped = _subsets(session, d.id, revision, d.slug)
             if action == 'subsets':
                 result = dict(revision=revision, items=[g.describe() for g in groups],
                               total=len(groups), unsupported=skipped)
@@ -174,7 +181,7 @@ def register(app, sessions, root, require, get_dataset_row, record_audit):
                     if not path.is_file() or path.stat().st_size != f.size:
                         raise HTTPException(409, 'File bytes unavailable or size changed')
                     sources.append({'path': str(path), 'format': Path(f.path).suffix.lower()[1:]})
-                job = dict(action=action, sources=sources, **options)
+                job = dict(action=action, sources=sources, adapter=chosen.adapter, **options)
                 output = _frame_job(job, path, options['index']) if action == 'frame' else _run(job)
                 result = dict(revision=revision, subset=chosen.id, **output)
                 if action == 'frame':

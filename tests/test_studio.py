@@ -64,7 +64,7 @@ def api(tmp_path):
     studio.register(app, sessions, tmp_path, require, lookup, audit)
     with TestClient(app, base_url='http://testserver/api/v1/datasets/demo/',
                     headers={'Authorization': 'Bearer reader'}) as client:
-        yield SimpleNamespace(client=client, publish=publish, logs=logs, root=tmp_path)
+        yield SimpleNamespace(client=client, publish=publish, logs=logs, root=tmp_path, sessions=sessions)
     engine.dispose()
 
 
@@ -184,3 +184,46 @@ def test_configuration_and_subsets(api, fmt):
     result = api.client.get('frame?subset=cfg').json()
     assert result['atoms'][0]['element'] == 'O' and result['atoms'][0]['force'] == [4, 5, 6]
     assert result['energy'] == -2
+
+
+def test_opoly26_dual_view_in_one_large_row_group(api):
+    # Synthetic ColabFit-style records. `elements` alone cannot label both H atoms.
+    sample = dict(atomic_numbers=[1, 8, 1], elements=['H', 'O'],
+                  positions=[[0, 0, 0], [1, 0, 0], [1, 1, 0]],
+                  atomic_forces=[[1, 0, 0], [0, 1, 0], [-1, -1, 0]],
+                  cell=[[0, 0, 0]] * 3, cauchy_stress=[[1, 0, 0], [0, 2, 0], [0, 0, 3]],
+                  method='synthetic', software='test', chemical_formula_hill='H2O',
+                  other_property='table only')
+    objects = [dict(sample, configuration_id=f'CO_{i}', energy=-i) for i in range(1025)]
+    objects[-1]['cell'] = [[2, 0, 0], [0, 2, 0], [0, 0, 2]]
+    data = io.BytesIO()
+    pq.write_table(pa.Table.from_pylist(objects), data, row_group_size=len(objects))
+    path = 'OPoly26-train/co/co_12.parquet'
+    api.publish(path, data.getvalue(), file_id='shard')
+    api.publish('OPoly26-train/ds.parquet', data.getvalue(), file_id='metadata')
+    assert api.client.get('subsets').json()['total'] == 2  # unrelated dataset
+    with api.sessions.begin() as session:
+        session.get(Dataset, 'demo').slug = '19-opoly26'
+    api.client.base_url = 'http://testserver/api/v1/datasets/19-opoly26/'
+    items = api.client.get('subsets').json()['items']
+    assert [(item['kind'], item['id']) for item in items] == [
+        ('table', 'shard'), ('configuration', 'configuration:shard'), ('table', 'metadata')]
+    assert api.client.get('frame?subset=metadata').status_code == 404
+    assert api.client.get('frame?subset=configuration:shard&revision=1').status_code == 404
+    page = api.client.get('rows?subset=shard&page_size=1').json()
+    assert page['total'] == len(objects) and page['rows'][0]['other_property'] == 'table only'
+    result = api.client.get('frame?subset=configuration:shard&index=65')
+    assert result.status_code == 200, result.text
+    frame = result.json()
+    assert [a['element'] for a in frame['atoms']] == ['H', 'O', 'H']
+    assert frame['atoms'][2]['force'] == [-1, -1, 0] and frame['atoms'][2]['y'] == 1
+    assert frame['energy'] == -65 and frame['lattice'] is None and frame['has_next']
+    assert frame['stress'] == [1, 0, 0, 0, 2, 0, 0, 0, 3]
+    assert frame['metadata']['configuration_id'] == 'CO_65'
+    assert frame['metadata']['chemical_formula_hill'] == 'H2O'
+    assert frame['metadata']['cell'] == sample['cell'] and 'other_property' not in frame['metadata']
+    assert api.logs[-1]['file_id'] == 'shard' and api.logs[-1]['detail']['index'] == 65
+    last = api.client.get('frame', params={'subset': path, 'index': 1024}).json()
+    assert last['energy'] == -1024 and not last['has_next']
+    assert last['lattice'] == [2, 0, 0, 0, 2, 0, 0, 0, 2]
+    assert api.client.get('frame?subset=shard&index=1025').status_code == 404

@@ -1,1095 +1,514 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BrowserRouter,
   Link,
   NavLink,
   Navigate,
-  Route,
   Routes,
-  useParams,
+  Route,
+  useLocation,
   useSearchParams,
 } from 'react-router-dom';
 import {
   ArrowUpRight,
-  ArrowLeft,
-  ArrowRight,
-  Atom,
   BookOpen,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
+  Boxes,
   Database,
-  ExternalLink,
-  FileText,
   Files,
-  Folder,
-  GitBranch,
-  HardDrive,
-  Info,
+  FlaskConical,
+  Hexagon,
   Layers,
-  Loader2,
-  Menu,
   Network,
   Search,
   SlidersHorizontal,
-  Sparkles,
-  Terminal,
+  Star,
   X,
 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import {
   bytes,
-  date,
   datasetUrl,
+  date,
   statusLabels,
   useApi,
   type Dataset,
-  type DataFile,
   type Page,
-  type Preview,
   type Stats,
-  type Version,
 } from './api';
+import { Account, AccountButton, SessionProvider } from './Account';
+import { EntityPage, EntityResults, type SearchResults } from './Entities';
+import { Pagination, State, pageNumber } from './shared';
 import './styles.css';
 
+const Detail = lazy(() => import('./Detail'));
+
+function Mark() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 38 38" aria-hidden="true" fill="none">
+      <path
+        stroke="currentColor"
+        strokeWidth="2.8"
+        d="M4 19 12 5h15l7 14-7 14H12ZM4 19h15l8-14M19 19l8 14"
+      />
+      <circle cx="19" cy="19" r="4" fill="currentColor" />
+      <circle cx="12" cy="5" r="3.8" fill="#de8c44" />
+    </svg>
+  );
+}
+function Guide() {
+  useEffect(() => {
+    window.location.replace('/guide');
+  }, []);
+  return <a href="/guide">打开使用文档</a>;
+}
 function App() {
-  const [menu, setMenu] = useState(false);
+  const location = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
   return (
-    <>
-      <aside className={`sidebar ${menu ? 'is-open' : ''}`}>
-        <Link className="brand" to="/dataset" onClick={() => setMenu(false)}>
-          <span className="brand-symbol">
-            <Atom size={26} />
-          </span>
-          <span>
-            Polymer Atlas<small>课题组数据平台</small>
-          </span>
-        </Link>
-        <div className="nav-label">RESEARCH WORKSPACE</div>
-        <nav>
-          <NavLink to="/dataset" onClick={() => setMenu(false)}>
-            <Database size={18} />
-            科学数据
-            <ChevronRight size={14} className="nav-arrow" />
-          </NavLink>
-          <NavLink to="/storage" onClick={() => setMenu(false)}>
-            <HardDrive size={18} />
-            数据存储
-          </NavLink>
-          <NavLink to="/connect" onClick={() => setMenu(false)}>
-            <Terminal size={18} />
-            MCP 接入
-          </NavLink>
-          <a href="/api-guide">
-            <BookOpen size={18} />
-            API 文档
-          </a>
-        </nav>
-        <div className="sidebar-note">
-          <Network size={25} />
-          <h4>让数据连接发现</h4>
-          <p>
-            从分子结构到材料性能，
-            <br />
-            积累可追溯的科研数据。
-          </p>
-          <Link to="/connect" onClick={() => setMenu(false)}>
-            连接你的研究工具 <ArrowUpRight size={14} />
+    <SessionProvider>
+      <header className="top">
+        <div className="shell top-inner">
+          <Link className="brand" to="/dataset">
+            <Mark />
+            Polymer Atlas
           </Link>
+          <nav>
+            <NavLink
+              to="/dataset"
+              className={location.pathname.startsWith('/entity/') ? 'active' : undefined}
+            >
+              <Database size={16} />
+              数据目录
+            </NavLink>
+            <NavLink to="/storage">
+              <Boxes size={16} />
+              归档概览
+            </NavLink>
+            <a href="/guide">
+              <BookOpen size={16} />
+              Docs 文档
+            </a>
+          </nav>
+          <AccountButton />
         </div>
-        <footer className="sidebar-footer">
-          <span className="lab-avatar">
-            <Atom size={16} />
-          </span>
-          <div>
-            高分子科学数据空间<small>POLYMER RESEARCH</small>
-          </div>
-        </footer>
-      </aside>
-      {menu && (
-        <button className="mobile-scrim" aria-label="关闭导航" onClick={() => setMenu(false)} />
-      )}
-      <div className="workspace">
-        <div className="topbar">
-          <button
-            className="mobile-toggle icon-button"
-            aria-label="打开导航"
-            onClick={() => setMenu(!menu)}
-          >
-            <Menu size={20} />
-          </button>
-          <span>开放数据 · 可追溯研究 · 协同发现</span>
-          <Link to="/connect">
-            为你的研究接入数据 <ArrowUpRight size={14} />
-          </Link>
-        </div>
-        <main>
-          <Routes>
-            <Route path="/dataset" element={<Catalog />} />
-            <Route path="/dataset/:slug" element={<Detail />} />
-            <Route path="/connect" element={<Connect />} />
-            <Route path="/storage" element={<Storage />} />
-            <Route path="*" element={<Navigate to="/dataset" replace />} />
-          </Routes>
-        </main>
-        <div className="page-footer">
-          <span>
-            Polymer Atlas <span className="footer-dot">/</span> 高分子研究的数据底座
-          </span>
-          <span>CURATED FOR SCIENCE</span>
-        </div>
-      </div>
-    </>
+      </header>
+      <main className="shell">
+        <Routes>
+          <Route path="/dataset" element={<Catalog />} />
+          <Route
+            path="/dataset/:slug"
+            element={
+              <Suspense fallback={<State loading />}>
+                <Detail />
+              </Suspense>
+            }
+          />
+          <Route path="/entity/:id" element={<EntityPage />} />
+          <Route path="/storage" element={<Storage />} />
+          <Route path="/account" element={<Account />} />
+          <Route path="/login" element={<Catalog />} />
+          <Route path="/connect" element={<Guide />} />
+          <Route path="*" element={<Navigate to="/dataset" replace />} />
+        </Routes>
+      </main>
+      <footer className="shell bottom line">
+        <span>Polymer Atlas · 高分子科学数据平台</span>
+        <a href="/guide">
+          API 与 Python 使用指南 <ArrowUpRight size={14} />
+        </a>
+      </footer>
+    </SessionProvider>
   );
 }
-function State({
-  loading,
-  error,
-  retry,
-  empty,
-}: {
-  loading?: boolean;
-  error?: string;
-  retry?: () => void;
-  empty?: string;
-}) {
+// Decorative projection of a coiled polymer backbone. Keep it separate from scientific data.
+function Backbone() {
+  const point = (i: number) => {
+    const t = i / 12;
+    return [
+      i * 2.55 - 20,
+      115 + 44 * Math.sin(t * 0.57) + 18 * Math.cos(t * 2.3),
+      Math.cos(t * 0.57),
+    ];
+  };
   return (
-    <div className={`state ${error ? 'error' : ''}`} role={error ? 'alert' : 'status'}>
-      {loading ? (
-        <>
-          <Loader2 className="spin" size={23} />
-          <span>正在读取科研数据…</span>
-        </>
-      ) : error ? (
-        <>
-          <Info size={23} />
-          <strong>暂时无法读取数据</strong>
-          <p>{error}</p>
-          <button className="button" onClick={retry}>
-            重新加载
-          </button>
-        </>
-      ) : (
-        <>
-          <Database size={28} />
-          <strong>{empty || '暂无数据'}</strong>
-          <p>数据入库后将在这里展示。</p>
-        </>
-      )}
-    </div>
+    <svg className="backbone" viewBox="0 0 500 245" aria-hidden="true" fill="none">
+      <defs>
+        <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r=".8" fill="#407662" opacity=".24" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#grid)" />
+      {Array.from({ length: 25 }, (_, k) => (
+        <polyline
+          key={k}
+          points={Array.from({ length: 218 }, (_, i) => {
+            const [x, y, z] = point(i);
+            return [x + (k - 12) * 2 * z, y + (k - 12) * 3.1 * Math.sin(i / 16 + 1)];
+          }).join(' ')}
+          stroke="currentColor"
+          strokeWidth=".9"
+          opacity={0.15 + 0.41 * Math.sin((Math.PI * k) / 25)}
+        />
+      ))}
+      {Array.from({ length: 15 }, (_, k) => {
+        const [x, y, z] = point(k * 14 + 8);
+        return (
+          <circle
+            key={k}
+            cx={x}
+            cy={y}
+            r={3.7 + z * 1.3}
+            stroke="#ecf4ee"
+            strokeWidth="1.5"
+            fill={k % 4 === 0 ? '#cb773d' : '#267761'}
+          />
+        );
+      })}
+    </svg>
   );
 }
-function Cover({ dataset, small = false }: { dataset: Dataset; small?: boolean }) {
-  const hash = Array.from(dataset.slug || dataset.name).reduce((s, c) => s + c.charCodeAt(0), 0);
+function DatasetCard({ d }: { d: Dataset }) {
+  const icons = [Boxes, FlaskConical, Hexagon, Layers, Network];
+  const n = Array.from(d.name).reduce((v, c) => v + c.charCodeAt(0), 0) % icons.length;
+  const Icon = icons[n];
   return (
-    <div className={`cover cover-${hash % 5} ${small ? 'cover-small' : ''}`}>
-      <div className="cover-grid" />
-      <svg className="cover-art" viewBox="0 0 400 160" aria-hidden="true">
-        <g fill="none" stroke="currentColor" strokeWidth="1">
-          {Array.from({ length: 8 }, (_, i) => (
-            <ellipse
-              key={i}
-              cx="200"
-              cy="80"
-              rx={35 + i * 21}
-              ry={65}
-              transform={`rotate(${i * 14} 200 80)`}
-            />
-          ))}
-          <path d="M0 120L100 30 190 130 290 20 400 110M0 50L100 130 190 30 290 120 400 40" />
-        </g>
-        <g fill="currentColor">
-          {[
-            [100, 30],
-            [190, 130],
-            [290, 20],
-            [100, 130],
-            [190, 30],
-            [290, 120],
-          ].map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r="4" />
-          ))}
-        </g>
-      </svg>
-      <span className="cover-kicker">POLYMER ATLAS / {dataset.category || 'SCIENTIFIC DATA'}</span>
-      <strong>{dataset.subtitle || dataset.name}</strong>
-      <span className="cover-index">{dataset.version || 'DATA COLLECTION'}</span>
-    </div>
-  );
-}
-function Card({ dataset, compact = false }: { dataset: Dataset; compact?: boolean }) {
-  return (
-    <Link className={`dataset-card ${compact ? 'compact' : ''}`} to={datasetUrl(dataset)}>
-      <Cover dataset={dataset} small={compact} />
-      <div className="card-body">
-        <div className="card-title">
-          <h3>{dataset.name}</h3>
+    <Link className="catalog-card panel" to={datasetUrl(d)}>
+      <div className="card-title">
+        <span className={`tile tile-${n}`}>
+          <Icon size={19} />
+        </span>
+        <h3>{d.name}</h3>
+        {d.featured ? (
+          <Star size={16} fill="currentColor" className="star" aria-label="精选" />
+        ) : (
           <ArrowUpRight size={16} />
-        </div>
-        <div className="tags">
-          <span>{dataset.category || '未分类'}</span>
-          {!compact && dataset.tags?.slice(0, 2).map((tag) => <span key={tag}>{tag}</span>)}
-        </div>
-        {!compact && (
-          <p className="card-description">
-            {dataset.description || '查看数据集详情、文件与版本信息。'}
-          </p>
         )}
-        <div className="card-metrics">
-          <span>
-            <Files size={13} />
-            {dataset.file_count.toLocaleString()} 文件
-          </span>
-          <span>{bytes(dataset.total_bytes)}</span>
-          <span className={`status-text ${dataset.status}`}>{statusLabels[dataset.status]}</span>
-        </div>
+      </div>
+      <p>{d.description || d.subtitle || '查看数据卡与版本记录。'}</p>
+      <div className="tags">
+        <span>{d.category}</span>
+        {d.tags.slice(0, 2).map((t) => (
+          <span key={t}>{t}</span>
+        ))}
+      </div>
+      <div className="facts">
+        <span>
+          <Files size={13} />
+          {d.file_count.toLocaleString()} 文件
+        </span>
+        <span>{bytes(d.total_bytes)}</span>
+        <span className={`status ${d.status}`}>{statusLabels[d.status]}</span>
       </div>
     </Link>
-  );
-}
-function Pagination({
-  page,
-  total,
-  size,
-  onChange,
-}: {
-  page: number;
-  total: number;
-  size: number;
-  onChange: (page: number) => void;
-}) {
-  const pages = Math.ceil(total / size);
-  if (pages <= 1) return null;
-  return (
-    <div className="pagination">
-      <span>
-        共 {total.toLocaleString()} 条 · 第 {page} / {pages} 页
-      </span>
-      <div>
-        <button aria-label="上一页" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          <ChevronLeft size={17} />
-        </button>
-        <button aria-label="下一页" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-          <ChevronRight size={17} />
-        </button>
-      </div>
-    </div>
-  );
-}
-function SearchBox({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (s: string) => void;
-  placeholder: string;
-}) {
-  return (
-    <div className="search-box">
-      <Search size={17} />
-      <input
-        aria-label={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-      />
-      {value && (
-        <button aria-label="清空搜索" onClick={() => onChange('')}>
-          <X size={14} />
-        </button>
-      )}
-    </div>
   );
 }
 function Catalog() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
+  const [search, setSearch] = useState(q);
+  const entityMode = params.get('scope') === 'entities';
+  const page = pageNumber(params.get('page'));
   const category = params.get('category') || '';
   const tag = params.get('tag') || '';
-  const page = Math.max(1, Number(params.get('page')) || 1);
-  const [search, setSearch] = useState(q);
+  const status = params.get('status') || '';
   const stats = useApi<Stats>('/api/stats');
-  const query = new URLSearchParams(params);
-  query.set('page_size', '12');
-  const results = useApi<Page<Dataset>>(`/api/datasets?${query}`);
   const discovery = useApi<Page<Dataset>>('/api/datasets?page_size=100&sort=updated');
-  const update = (key: string, value: string) => {
-    setParams((old) => {
-      const next = new URLSearchParams(old);
-      if (value) next.set(key, value);
-      else next.delete(key);
-      if (key !== 'page') next.delete('page');
-      return next;
-    });
-  };
+  const tags = [...new Set([tag, ...(discovery.data?.items.flatMap((d) => d.tags) || [])])]
+    .filter(Boolean)
+    .sort();
+  const url = new URLSearchParams({
+    page_size: '12',
+    page: String(page),
+    q,
+    sort: params.get('sort') || 'updated',
+  });
+  if (status) url.set('status', status);
+  if (category) url.set('category', category);
+  if (tag) url.set('tag', tag);
+  const datasets = useApi<Page<Dataset>>(entityMode ? null : `/api/datasets?${url}`);
+  const entities = useApi<SearchResults>(
+    q
+      ? `/api/v1/search?${new URLSearchParams({ q, page: String(entityMode ? page : 1), page_size: entityMode ? '12' : '3' })}`
+      : null,
+  );
+  function update(changes: Record<string, string>, replace = false) {
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        if (!('page' in changes)) next.delete('page');
+        for (const [key, value] of Object.entries(changes))
+          value ? next.set(key, value) : next.delete(key);
+        return next;
+      },
+      { replace },
+    );
+  }
   useEffect(() => setSearch(q), [q]);
+  const [composing, setComposing] = useState(false);
   useEffect(() => {
-    if (search === q) return;
-    const timer = setTimeout(() => update('q', search), 350);
+    if (composing || search.trim() === q) return;
+    const timer = setTimeout(() => update({ q: search.trim() }, true), 380);
     return () => clearTimeout(timer);
-  }, [search, q]);
-  const tags = [...new Set(discovery.data?.items.flatMap((d) => d.tags || []) || [])].slice(0, 15);
-  const featured = discovery.data?.items.filter((d) => d.featured).slice(0, 3) || [];
+  }, [search, q, composing]);
+  function changePage(p: number) {
+    update({ page: String(p) });
+    document.getElementById('catalog-results')?.scrollIntoView();
+  }
+  const count = entityMode ? entities.data?.total : datasets.data?.total;
   return (
     <>
-      <header className="catalog-heading">
-        <div>
-          <div className="eyebrow">THE POLYMER DATA COMMONS</div>
-          <h1>科学数据</h1>
-          <p>从分子结构到材料性能，探索课题组的高分子科学数据。</p>
-        </div>
-        <SearchBox value={search} onChange={setSearch} placeholder="搜索数据集、材料、研究主题…" />
-      </header>
-      <section className="filter-section" aria-label="筛选数据集">
-        <div className="filter-row">
-          <span className="filter-label">研究领域</span>
-          <div className="chips">
-            <button className={!category ? 'active' : ''} onClick={() => update('category', '')}>
-              <Layers size={14} />
-              全部
-            </button>
-            {stats.data?.categories.map((c) => (
-              <button
-                className={category === c.name ? 'active' : ''}
-                key={c.name}
-                onClick={() => update('category', c.name)}
-              >
-                {c.name}
-                <span className="chip-count">{c.count}</span>
-              </button>
-            ))}
+      <header className="hero">
+        <Backbone />
+        <div className="hero-inner">
+          <h1>高分子科学数据</h1>
+          <div className="facts">
+            {stats.data ? (
+              <>
+                <span>
+                  <b>{stats.data.datasets.toLocaleString()}</b> 个数据集
+                </span>
+                <span>
+                  <b>{stats.data.total_files.toLocaleString()}</b> 份文件
+                </span>
+                <span>
+                  <b>{bytes(stats.data.total_bytes)}</b> 归档数据
+                </span>
+              </>
+            ) : (
+              <span>按研究主题与聚合物名称检索</span>
+            )}
           </div>
-        </div>
-        {tags.length > 0 && (
-          <div className="filter-row tag-row">
-            <span className="filter-label">热门标签</span>
-            <div className="chips">
-              <button className={!tag ? 'active' : ''} onClick={() => update('tag', '')}>
-                全部主题
+          <form
+            className="global-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              update({ q: search.trim() });
+            }}
+          >
+            <Search size={20} />
+            <input
+              aria-label="全局搜索"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+              placeholder={
+                entityMode
+                  ? '输入聚合物名称、别名或结构字符串'
+                  : '搜索数据集、聚合物名称、别名或结构…'
+              }
+            />
+            {search && (
+              <button
+                className="icon"
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => {
+                  setSearch('');
+                  update({ q: '' });
+                }}
+              >
+                <X size={17} />
               </button>
-              {tags.map((t) => (
-                <button
-                  key={t}
-                  className={tag === t ? 'active' : ''}
-                  onClick={() => update('tag', t)}
-                >
-                  {t}
+            )}
+            <button className="btn primary">搜索</button>
+          </form>
+        </div>
+      </header>
+      <section id="catalog-results">
+        <div className="toolbar line">
+          <div className="atlas-tabs">
+            <button className={!entityMode ? 'current' : ''} onClick={() => update({ scope: '' })}>
+              <Database size={16} />
+              数据集 {datasets.data && <small>{datasets.data.total}</small>}
+            </button>
+            <button
+              className={entityMode ? 'current' : ''}
+              onClick={() => update({ scope: 'entities' })}
+            >
+              <Network size={16} />
+              聚合物检索 {entities.data && <small>{entities.data.total}</small>}
+            </button>
+          </div>
+          {!entityMode && (
+            <div className="sort">
+              <SlidersHorizontal size={15} />
+              <select
+                aria-label="数据状态"
+                value={status}
+                onChange={(e) => update({ status: e.target.value })}
+              >
+                <option value="">所有状态</option>
+                {Object.entries(statusLabels).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={params.get('sort') || 'updated'}
+                aria-label="排序"
+                onChange={(e) => update({ sort: e.target.value })}
+              >
+                <option value="updated">最近更新</option>
+                <option value="size">数据体量</option>
+                <option value="name">名称排序</option>
+              </select>
+            </div>
+          )}
+        </div>
+        {q && (entityMode || (!category && !tag && !status && page === 1)) && (
+          <section className="cross-results stack">
+            {!entityMode && (
+              <div className="line">
+                <h2>跨库聚合物</h2>
+                <button className="text-btn" onClick={() => update({ scope: 'entities' })}>
+                  查看所有对象 <ArrowUpRight size={15} />
+                </button>
+              </div>
+            )}
+            <EntityResults
+              result={entities}
+              page={page}
+              change={changePage}
+              compact={!entityMode}
+            />
+          </section>
+        )}
+        {entityMode && !q && (
+          <section className="panel stack">
+            <h2>跨数据集查找同一材料</h2>
+            <p>
+              输入名称、缩写或结构字符串，查看关联的实验物性和模拟记录。名称存在歧义时，请根据结构核对候选对象。
+            </p>
+            <div className="chips">
+              {['聚苯乙烯', 'PMMA', 'polyethylene'].map((v) => (
+                <button key={v} onClick={() => update({ q: v })}>
+                  <Search size={13} />
+                  {v}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
-      </section>
-      {stats.data && (
-        <section className="stats-strip">
-          <div>
-            <span className="stat-label">数据集</span>
-            <strong>
-              {stats.data.datasets.toLocaleString()}
-              <small> collections</small>
-            </strong>
-          </div>
-          <div>
-            <span className="stat-label">归档文件</span>
-            <strong>
-              {stats.data.total_files.toLocaleString()}
-              <small> files</small>
-            </strong>
-          </div>
-          <div>
-            <span className="stat-label">数据体量</span>
-            <strong>{bytes(stats.data.total_bytes)}</strong>
-          </div>
-          <div className="stats-caption">
-            <Network size={23} />
-            <span>
-              让每一份科研数据
-              <br />
-              <b>可发现 · 可使用 · 可追溯</b>
-            </span>
-          </div>
-        </section>
-      )}
-      {!q && !category && !tag && page === 1 && featured.length > 0 && (
-        <section className="featured-section">
-          <div className="section-heading">
-            <h2>精选数据集</h2>
-            <span>
-              <Sparkles size={14} />
-              课题组精选 · 持续积累
-            </span>
-          </div>
-          <div className="card-grid">
-            {featured.map((d) => (
-              <Card key={d.id} dataset={d} />
-            ))}
-          </div>
-        </section>
-      )}
-      <section>
-        <div className="section-heading all-heading">
-          <div className="heading-inline">
-            <h2>{q ? '搜索结果' : '全部数据集'}</h2>
-            {results.data && <span className="count-badge">{results.data.total}</span>}
-          </div>
-          <div className="sort-controls">
-            <SlidersHorizontal size={14} />
-            <select
-              aria-label="按可用状态筛选"
-              value={params.get('status') || ''}
-              onChange={(e) => update('status', e.target.value)}
-            >
-              <option value="">所有状态</option>
-              {Object.entries(statusLabels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="排序方式"
-              value={params.get('sort') || 'updated'}
-              onChange={(e) => update('sort', e.target.value)}
-            >
-              <option value="updated">最近更新</option>
-              <option value="name">名称排序</option>
-              <option value="size">数据体量</option>
-            </select>
-          </div>
-        </div>
-        {results.loading || results.error ? (
-          <State {...results} />
-        ) : results.data?.items.length ? (
+        {!entityMode && (
           <>
-            <div className="card-grid">
-              {results.data.items.map((d) => (
-                <Card key={d.id} dataset={d} />
-              ))}
-            </div>
-            <Pagination
-              page={page}
-              total={results.data.total}
-              size={12}
-              onChange={(p) => update('page', String(p))}
-            />
-          </>
-        ) : (
-          <>
-            <State empty="没有匹配的数据集" />
-            {(q || category || tag || params.get('status')) && (
-              <button className="button reset-filter" onClick={() => setParams({})}>
-                清除筛选条件
-              </button>
-            )}
-          </>
-        )}
-      </section>
-    </>
-  );
-}
-function Detail() {
-  const { slug } = useParams();
-  const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') || 'overview';
-  const record = useApi<Dataset>(`/api/datasets/${encodeURIComponent(slug || '')}`);
-  const related = useApi<Page<Dataset>>(
-    record.data
-      ? `/api/datasets?category=${encodeURIComponent(record.data.category)}&page_size=6`
-      : null,
-  );
-  if (record.loading || record.error)
-    return (
-      <>
-        <Link className="back-link" to="/dataset">
-          <ArrowLeft size={15} />
-          返回科学数据
-        </Link>
-        <State {...record} />
-      </>
-    );
-  const d = record.data;
-  if (!d) return <State empty="数据集不存在" />;
-  const tabs = [
-    { id: 'overview', name: '概述', icon: Info },
-    { id: 'files', name: '文件', icon: Folder },
-    { id: 'versions', name: '版本', icon: GitBranch },
-    { id: 'mcp', name: 'MCP 使用', icon: Terminal },
-  ];
-  return (
-    <>
-      <div className="detail-toolbar">
-        <Link className="button" to="/dataset">
-          <ArrowLeft size={15} />
-          返回
-        </Link>
-        <div>
-          {d.source_url && (
-            <a className="button" href={d.source_url} target="_blank" rel="noreferrer">
-              数据来源
-              <ExternalLink size={14} />
-            </a>
-          )}
-          <button className="button primary" onClick={() => setParams({ tab: 'files' })}>
-            <Folder size={15} />
-            浏览文件
-          </button>
-        </div>
-      </div>
-      <header className="detail-header">
-        <Cover dataset={d} />
-        <div>
-          <div className="eyebrow">{d.owner || 'POLYMER RESEARCH'} / DATASET</div>
-          <h1>{d.name}</h1>
-          <div className="dataset-slug">
-            {d.slug} <span>· {d.version || '未标注版本'}</span>
-          </div>
-          <div className="tags">
-            <span>{d.category || '未分类'}</span>
-            {d.license && <span>{d.license}</span>}
-            <span className={`status-text ${d.status}`}>{statusLabels[d.status]}</span>
-          </div>
-          <div className="detail-meta">
-            <span>
-              <Files size={13} />
-              {d.file_count.toLocaleString()} 文件
-            </span>
-            <span>
-              <HardDrive size={13} />
-              {bytes(d.total_bytes)}
-            </span>
-            <span>更新于 {date(d.updated_at)}</span>
-          </div>
-          <p>{d.description}</p>
-        </div>
-      </header>
-      <div className="detail-layout">
-        <div className="detail-main">
-          <div className="tabs" role="tablist">
-            {tabs.map((t) => (
-              <button
-                role="tab"
-                aria-selected={tab === t.id}
-                className={tab === t.id ? 'active' : ''}
-                key={t.id}
-                onClick={() => setParams({ tab: t.id })}
-              >
-                <t.icon size={16} />
-                {t.name}
-                {t.id === 'files' && <small>{d.file_count}</small>}
-              </button>
-            ))}
-          </div>
-          <div className="tab-content" role="tabpanel" key={`${d.id}-${tab}`}>
-            {tab === 'files' ? (
-              <FileBrowser dataset={d} />
-            ) : tab === 'versions' ? (
-              <Versions dataset={d} />
-            ) : tab === 'mcp' ? (
-              <McpDocs dataset={d} />
-            ) : (
-              <div className="overview panel">
-                <div className="panel-eyebrow">
-                  <BookOpen size={15} />
-                  DATASET OVERVIEW
-                </div>
-                <div className="markdown">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {d.overview_markdown || d.description || '该数据集尚未提供详细说明。'}
-                  </ReactMarkdown>
-                </div>
-                {d.tags?.length > 0 && (
-                  <div className="overview-tags">
-                    <h4>研究标签</h4>
-                    <div className="tags">
-                      {d.tags.map((t) => (
-                        <Link to={`/dataset?tag=${encodeURIComponent(t)}`} key={t}>
-                          {t}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="data-notice">
-                  <Info size={18} />
-                  <p>
-                    请在使用前核对数据来源与许可协议，并在研究成果中保留相应引用。文件与版本信息以平台实际归档记录为准。
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-        <aside className="related">
-          <div className="metadata-panel">
-            <h3>数据集信息</h3>
-            <dl>
-              <dt>维护团队</dt>
-              <dd>{d.owner || '未标注'}</dd>
-              <dt>当前版本</dt>
-              <dd>{d.version || '未标注'}</dd>
-              <dt>创建时间</dt>
-              <dd>{date(d.created_at)}</dd>
-              <dt>许可协议</dt>
-              <dd>{d.license || '未标注'}</dd>
-            </dl>
-          </div>
-          <h3 className="related-heading">
-            <Layers size={15} />
-            相关数据集
-          </h3>
-          {related.data?.items
-            .filter((item) => item.id !== d.id)
-            .slice(0, 3)
-            .map((item) => (
-              <Card key={item.id} dataset={item} compact />
-            ))}
-          {related.loading ? (
-            <p className="muted">正在读取…</p>
-          ) : related.error ? (
-            <p className="muted">相关数据暂不可用</p>
-          ) : (
-            !related.data?.items.some((item) => item.id !== d.id) && (
-              <p className="muted">暂无同领域数据集</p>
-            )
-          )}
-        </aside>
-      </div>
-    </>
-  );
-}
-function FileBrowser({ dataset }: { dataset: Dataset }) {
-  const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
-  const [preview, setPreview] = useState<DataFile | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setQ(search);
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-  const result = useApi<Page<DataFile>>(
-    `/api/datasets/${encodeURIComponent(dataset.id)}/files?q=${encodeURIComponent(q)}&page=${page}&page_size=20`,
-  );
-  return (
-    <div className="panel file-panel">
-      <div className="file-heading">
-        <div>
-          <h3>归档文件</h3>
-          <p>浏览原始文件并预览有限内容；完整文件通过带令牌的 API 下载。</p>
-        </div>
-        <SearchBox value={search} onChange={setSearch} placeholder="搜索文件名或路径…" />
-      </div>
-      {result.loading || result.error ? (
-        <State {...result} />
-      ) : result.data?.items.length ? (
-        <>
-          <div className="table-scroll">
-            <table className="file-table">
-              <thead>
-                <tr>
-                  <th>文件名</th>
-                  <th>大小</th>
-                  <th>更新时间</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.data.items.map((f) => (
-                  <tr key={f.id}>
-                    <td>
-                      <button className="file-name" onClick={() => setPreview(f)}>
-                        <FileText size={17} />
-                        <span>{f.path}</span>
-                      </button>
-                      <small className="file-type">{f.media_type}</small>
-                    </td>
-                    <td className="nowrap">{bytes(f.size)}</td>
-                    <td className="nowrap">{date(f.modified_at)}</td>
-                    <td>
-                      <div className="file-actions">
-                        <button onClick={() => setPreview(f)}>预览</button>
-                      </div>
-                    </td>
-                  </tr>
+            <div className="filters">
+              <div className="chips">
+                <button
+                  className={!category ? 'chosen' : ''}
+                  onClick={() => update({ category: '' })}
+                >
+                  全部领域
+                </button>
+                {stats.data?.categories.map((c) => (
+                  <button
+                    className={category === c.name ? 'chosen' : ''}
+                    key={c.name}
+                    onClick={() => update({ category: c.name })}
+                  >
+                    {c.name} <small>{c.count}</small>
+                  </button>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={page} total={result.data.total} size={20} onChange={setPage} />
-        </>
-      ) : (
-        <State empty={q ? '没有匹配的文件' : '尚未归档文件'} />
-      )}
-      <div className="file-footnote">
-        <Info size={14} />
-        预览仅读取有限内容。下载请使用 <a href="/api-guide">令牌 API</a>
-        ，每次下载都会记录在审计日志中。
-      </div>
-      {preview && <PreviewModal file={preview} onClose={() => setPreview(null)} />}
-    </div>
-  );
-}
-function PreviewModal({ file, onClose }: { file: DataFile; onClose: () => void }) {
-  const result = useApi<Preview>(`/api/files/${encodeURIComponent(file.id)}/preview`);
-  const modal = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const active = document.activeElement as HTMLElement | null;
-    const old = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    modal.current?.focus();
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'Tab') {
-        const els = modal.current?.querySelectorAll<HTMLElement>('button,a[href]');
-        if (!els?.length) return;
-        const first = els[0],
-          last = els[els.length - 1];
-        if (
-          e.shiftKey &&
-          (document.activeElement === first || document.activeElement === modal.current)
-        ) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => {
-      document.body.style.overflow = old;
-      document.removeEventListener('keydown', handler);
-      active?.focus();
-    };
-  }, [onClose]);
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="preview-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="preview-title"
-        tabIndex={-1}
-        ref={modal}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header>
-          <div>
-            <h3 id="preview-title">文件预览</h3>
-            <p>{file.path}</p>
-          </div>
-          <button className="icon-button" onClick={onClose} aria-label="关闭预览">
-            <X size={20} />
-          </button>
-        </header>
-        <div className="preview-body">
-          {result.loading || result.error ? (
-            <State {...result} />
-          ) : result.data?.kind === 'text' ? (
-            <pre>{result.data.content}</pre>
-          ) : result.data?.kind === 'table' ? (
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {result.data.columns?.map((c, i) => (
-                      <th key={i}>{c}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.data.rows?.map((r, i) => (
-                    <tr key={i}>
-                      {r.map((v, j) => (
-                        <td key={j}>
-                          {typeof v === 'object' ? JSON.stringify(v) : String(v ?? '')}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="state">
-              <FileText size={30} />
-              <h3>此文件格式暂不支持预览</h3>
-              <p>请通过令牌 API 下载后，使用对应的科研软件打开。</p>
-            </div>
-          )}
-        </div>
-        <footer>
-          <span>
-            {bytes(file.size)}
-            {result.data?.truncated ? ' · 仅展示部分内容' : ''}
-          </span>
-        </footer>
-        {file.sha256 && <div className="checksum">SHA-256: {file.sha256}</div>}
-      </div>
-    </div>
-  );
-}
-function Versions({ dataset }: { dataset: Dataset }) {
-  const result = useApi<{ items: Version[] }>(
-    `/api/datasets/${encodeURIComponent(dataset.id)}/versions`,
-  );
-  return (
-    <div className="panel">
-      <h3>版本记录</h3>
-      <p className="muted">保留每次发布的文件快照，让研究过程可追溯。</p>
-      {result.loading || result.error ? (
-        <State {...result} />
-      ) : result.data?.items.length ? (
-        <div className="version-list">
-          {result.data.items.map((v, i) => (
-            <article key={`${v.version}-${i}`}>
-              <span className="version-node">
-                <GitBranch size={16} />
-              </span>
-              <div>
-                <div className="version-title">
-                  <h4>{v.version}</h4>
-                  <span>{date(v.created_at)}</span>
-                </div>
-                <p>{v.message || '数据集版本快照'}</p>
-                <div className="detail-meta">
-                  <span>{v.file_count.toLocaleString()} 个文件</span>
-                  <span>{bytes(v.total_bytes)}</span>
-                </div>
               </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <State empty="暂无已发布版本" />
-      )}
-    </div>
-  );
-}
-function Code({ children }: { children: string }) {
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState(false);
-  return (
-    <div className="code-block">
-      <div>
-        <span>配置 / 命令</span>
-        <button
-          aria-label="复制代码"
-          onClick={() => {
-            if (!navigator.clipboard) {
-              setError(true);
-              return;
-            }
-            navigator.clipboard
-              .writeText(children)
-              .then(() => {
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1800);
-              })
-              .catch(() => setError(true));
-          }}
-        >
-          {copied ? <Check size={14} /> : <Copy size={14} />}{' '}
-          {copied ? '已复制' : error ? '请手动复制' : '复制'}
-        </button>
-      </div>
-      <pre>{children}</pre>
-    </div>
-  );
-}
-function McpDocs({ dataset }: { dataset?: Dataset }) {
-  const origin = window.location.origin;
-  return (
-    <div className="panel mcp-docs">
-      <div className="panel-eyebrow">
-        <Terminal size={15} />
-        RESEARCH TOOL CONNECTION
-      </div>
-      <h2>让数据进入你的研究工作流</h2>
-      <p>
-        MCP（Model Context
-        Protocol，模型上下文协议）让兼容的研究助手检索数据集、查看文件与管理版本。连接使用
-        Streamable HTTP 传输。
-      </p>
-      <h3>01 / 配置连接</h3>
-      <p>
-        在支持远程 MCP
-        的客户端中配置以下地址，并从环境变量读取管理员提供的访问令牌。变量展开方式以客户端文档为准。
-      </p>
-      <Code>
-        {JSON.stringify(
-          {
-            mcpServers: {
-              'polymer-atlas': {
-                type: 'http',
-                url: `${origin}/mcp/`,
-                headers: { Authorization: 'Bearer ${POLYMER_ATLAS_TOKEN}' },
-              },
-            },
-          },
-          null,
-          2,
+              <select
+                aria-label="研究标签"
+                value={tag}
+                onChange={(e) => update({ tag: e.target.value })}
+              >
+                <option value="">全部标签</option>
+                {tags.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+            {(category || tag || status || q) && (
+              <div className="line results-line">
+                <span>
+                  {count === undefined ? '正在检索' : `${count.toLocaleString()} 个匹配的数据集`}
+                </span>
+                <button
+                  className="text-btn"
+                  onClick={() => {
+                    setSearch('');
+                    setParams({});
+                  }}
+                >
+                  清除筛选
+                </button>
+              </div>
+            )}
+            {datasets.error || datasets.loading ? (
+              <State {...datasets} />
+            ) : datasets.data?.items.length ? (
+              <div className="dataset-grid">
+                {datasets.data.items.map((d) => (
+                  <DatasetCard d={d} key={d.id} />
+                ))}
+              </div>
+            ) : (
+              <State empty="没有匹配的数据集" />
+            )}
+            {datasets.data && (
+              <Pagination page={page} total={datasets.data.total} size={12} change={changePage} />
+            )}
+          </>
         )}
-      </Code>
-      <div className="data-notice">
-        <Info size={18} />
-        <p>
-          访问令牌仅保存在你的本地环境或客户端密钥配置中。浏览数据无需令牌；MCP 调用、API 上传与 API
-          下载都需要授权，上传和下载会写入审计日志。
-        </p>
-      </div>
-      <h3>02 / 发现与读取数据</h3>
-      <p>
-        使用 search_datasets 检索研究主题，再通过 get_dataset、list_files 查看详情，以
-        get_download_url 获取文件下载地址。下载地址同样要求携带 Bearer 令牌，不能匿名访问。
-      </p>
-      <Code>{`search_datasets({"q": "${dataset?.name || '高分子'}"})\n${dataset ? `get_dataset({"identifier": "${dataset.slug}"})` : 'get_dataset({"identifier": "<数据集标识>"})'}`}</Code>
-      <h3>03 / 上传本地研究文件</h3>
-      <p>
-        通过 begin_upload 创建上传会话，由客户端将本地文件字节通过 HTTP PATCH 分块发送到
-        upload_url，每次携带 Upload-Offset 和授权头。用 get_upload_status
-        查询偏移量后可继续上传。最后调用 complete_upload 校验文件，再使用 commit_version
-        发布版本快照。
-      </p>
-      <Code>{`begin_upload({"upload": {"dataset_id": "${dataset?.id || '<数据集 ID>'}", "path": "results.csv", "size": 1024}})\nget_upload_status({"identifier": "<上传会话 ID>"})\ncomplete_upload({"identifier": "<上传会话 ID>"})\ncommit_version({"identifier": "${dataset?.slug || '<数据集标识>'}", "message": "新增实验数据"})`}</Code>
-      <p className="muted">
-        示例 size 为占位值，必须替换为本地文件的真实字节数。大文件通过 HTTP
-        传输，不放入工具参数。平台不会读取客户端提供的任意服务器本地路径，也不执行主动采集。
-      </p>
-      <h3>可用工具</h3>
-      <div className="tool-tags">
-        {[
-          'search_datasets',
-          'get_dataset',
-          'list_files',
-          'create_dataset',
-          'begin_upload',
-          'get_upload_status',
-          'complete_upload',
-          'commit_version',
-          'get_download_url',
-        ].map((t) => (
-          <code key={t}>{t}</code>
-        ))}
-      </div>
-    </div>
-  );
-}
-function Connect() {
-  return (
-    <>
-      <header className="page-heading">
-        <div className="eyebrow">CONNECT YOUR RESEARCH</div>
-        <h1>MCP 接入</h1>
-        <p>将课题组数据连接到你熟悉的研究工具。</p>
-      </header>
-      <McpDocs />
+      </section>
     </>
   );
 }
 function Storage() {
-  const stats = useApi<Stats>('/api/stats');
-  const health = useApi<{ status?: string; database?: unknown }>('/api/health');
+  const result = useApi<Stats>('/api/stats');
+  const d = result.data;
+  const health = useApi<{ status: string }>('/api/health');
+  if (!d) return <State {...result} />;
   return (
-    <>
-      <header className="page-heading">
-        <div className="eyebrow">PERSISTENT RESEARCH ARCHIVE</div>
-        <h1>数据存储</h1>
-        <p>在一个空间中查看课题组的归档规模与数据可用性。</p>
-      </header>
-      {stats.loading || stats.error ? (
-        <State {...stats} />
-      ) : (
-        stats.data && (
-          <>
-            <div className="storage-metrics">
-              {[
-                {
-                  label: '归档数据集',
-                  value: stats.data.datasets.toLocaleString(),
-                  icon: Database,
-                },
-                { label: '原始文件', value: stats.data.total_files.toLocaleString(), icon: Files },
-                { label: '归档数据体量', value: bytes(stats.data.total_bytes), icon: HardDrive },
-              ].map((s) => (
-                <div className="panel" key={s.label}>
-                  <s.icon size={22} />
-                  <p>{s.label}</p>
-                  <strong>{s.value}</strong>
-                </div>
-              ))}
-            </div>
-            <div className="storage-grid">
-              <section className="panel">
-                <h2>研究领域分布</h2>
-                {stats.data.categories.length ? (
-                  stats.data.categories.map((c) => (
-                    <div className="category-bar" key={c.name}>
-                      <div>
-                        <span>{c.name}</span>
-                        <strong>{c.count} 个数据集</strong>
-                      </div>
-                      <div className="bar-track">
-                        <span
-                          style={{
-                            width: `${stats.data!.datasets ? (c.count / stats.data!.datasets) * 100 : 0}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="muted">暂无已归档数据集</p>
-                )}
-              </section>
-              <section className="panel">
-                <h2>数据可用性</h2>
-                <dl className="availability">
-                  {Object.entries(statusLabels).map(([key, label]) => (
-                    <React.Fragment key={key}>
-                      <dt>
-                        <span className={`status-dot ${key}`} />
-                        {label}
-                      </dt>
-                      <dd>{stats.data?.status_counts[key] || 0}</dd>
-                    </React.Fragment>
-                  ))}
-                </dl>
-                <div className="data-notice">
-                  <HardDrive size={18} />
-                  <p>这里统计已登记文件的逻辑体量，不代表磁盘容量或剩余空间。</p>
-                </div>
-              </section>
-            </div>
-          </>
-        )
-      )}
-      <div className="storage-bottom">
-        <span>
-          <span
-            className={`status-dot ${health.error ? 'partial' : health.loading ? 'metadata_only' : 'available'}`}
-          />
-          服务连接：{health.loading ? '正在检查' : health.error ? '暂不可用' : 'API 已响应'}
-        </span>
-        <Link to="/dataset">
-          浏览归档数据 <ArrowRight size={15} />
-        </Link>
+    <section className="stack">
+      <h1>归档概览</h1>
+      <p>
+        已登记 {d.datasets.toLocaleString()} 个数据集、{d.total_files.toLocaleString()} 份文件，共{' '}
+        {bytes(d.total_bytes)}。容量按照文件清单统计。
+      </p>
+      <div className="columns">
+        <section className="panel stack">
+          <h2>研究领域</h2>
+          {d.categories.map((c) => (
+            <Link key={c.name} to={`/dataset?category=${encodeURIComponent(c.name)}`}>
+              <div className="line">
+                <span>{c.name}</span>
+                {c.count}
+              </div>
+              <progress value={c.count} max={d.datasets || 1} />
+            </Link>
+          ))}
+        </section>
+        <aside className="panel stack">
+          <h3>文件可用性</h3>
+          {Object.entries(statusLabels).map(([k, v]) => (
+            <Link key={k} className="line" to={`/dataset?status=${k}`}>
+              <span className={`status ${k}`}>{v}</span>
+              {d.status_counts[k] || 0}
+            </Link>
+          ))}
+          <p className="dim">
+            {health.loading
+              ? '检查服务中'
+              : health.error
+                ? '服务暂不可用'
+                : `服务已响应 · ${date(new Date().toISOString())}`}
+          </p>
+        </aside>
       </div>
-    </>
+    </section>
   );
 }
-
 createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
+  <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </React.StrictMode>,
+  </StrictMode>,
 );

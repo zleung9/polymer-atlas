@@ -56,45 +56,85 @@ export interface Preview {
   rows?: unknown[][];
   truncated: boolean;
 }
-export async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal, headers: { Accept: 'application/json' } });
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export async function apiCall<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  signal?: AbortSignal,
+  extra?: Record<string, string>,
+): Promise<T> {
+  const raw = body instanceof Blob;
+  const response = await fetch(path, {
+    signal,
+    method,
+    credentials: 'same-origin',
+    mode: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+      ...(method === 'GET' ? {} : { 'X-Atlas-CSRF': '1' }),
+      ...(body === undefined
+        ? {}
+        : { 'Content-Type': raw ? 'application/octet-stream' : 'application/json' }),
+      ...extra,
+    },
+    body: raw ? body : JSON.stringify(body),
+  });
   if (!response.ok) {
     let message = `请求失败 (${response.status})`;
     try {
       const body = await response.json();
       if (typeof body.detail === 'string') message = body.detail;
+      if (Array.isArray(body.detail))
+        message = body.detail.map((item: { msg: string }) => item.msg).join(' · ');
     } catch {
       /* non-JSON error */
     }
-    throw new Error(message);
+    throw new ApiError(response.status, message);
   }
+  if (response.status === 204) return undefined as T;
   return response.json();
 }
+export function request<T>(path: string, signal?: AbortSignal) {
+  return apiCall<T>(path, 'GET', undefined, signal);
+}
 export function useApi<T>(path: string | null) {
-  const [data, setData] = useState<T>();
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{
+    path: string;
+    data?: T;
+    error?: string;
+    status?: number;
+    attempt: number;
+  }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setData(undefined);
-    setError('');
-    if (!path) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!path) return;
     request<T>(path, controller.signal)
-      .then(setData)
-      .catch((e) => {
-        if (e.name !== 'AbortError') setError(e.message);
+      .then((data) => {
+        if (!controller.signal.aborted) setResult({ path, attempt, data });
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+      .catch((e) => {
+        if (!controller.signal.aborted)
+          setResult({ path, attempt, error: e.message, status: e.status });
       });
     return () => controller.abort();
   }, [path, attempt]);
-  return { data, error, loading, retry: () => setAttempt((n) => n + 1) };
+  const active = result?.path === path && result.attempt === attempt ? result : undefined;
+  return {
+    data: active?.data,
+    error: active?.error || '',
+    status: active?.status,
+    loading: !!path && !active,
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
 export function bytes(value: number) {
   if (!value) return '0 B';

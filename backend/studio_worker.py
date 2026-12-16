@@ -18,6 +18,15 @@ MAX_ROWS = 250_000
 MAX_FIELDS = 128
 MAX_ATOMS = 25_000
 
+# Indices are atomic numbers. ColabFit's `elements` contains unique species only.
+ELEMENTS = ('_ H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn '
+            'Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba '
+            'La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi '
+            'Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds '
+            'Rg Cn Nh Fl Mc Lv Ts Og').split()
+OPOLY_FIELDS = ('atomic_numbers', 'positions', 'atomic_forces', 'energy', 'cell', 'cauchy_stress',
+                'configuration_id', 'method', 'software', 'chemical_formula_hill')
+
 
 class Problem(Exception):
     def __init__(self, message, status=422):
@@ -103,19 +112,39 @@ def json_frame(obj):
     return {k.lower(): v for k, v in obj.items()}, atoms
 
 
+def opoly_configuration(obj):
+    numbers = obj.pop('atomic_numbers', None)
+    if not isinstance(numbers, list) or any(type(z) is not int or not 0 < z < len(ELEMENTS) for z in numbers):
+        raise Problem('Invalid or missing atomic_numbers in OPoly26 configuration')
+    bounded(len(numbers), MAX_ATOMS, 'Frame exceeds atom limit')
+    obj['species'] = [ELEMENTS[z] for z in numbers]
+    if obj.get('atomic_forces') is not None:
+        obj['forces'] = obj.pop('atomic_forces')
+    if obj.get('cauchy_stress') is not None:
+        obj['stress'] = obj.pop('cauchy_stress')
+    # A zero cell in an isolated structure has no drawable periodic box.
+    # Keep the supplied matrix in metadata for provenance.
+    cell = vector(obj.get('cell'), (9,))
+    if cell and not any(cell):
+        obj['lattice'] = None
+    return json_frame(obj)
+
+
 def frame(job):
     source = job['sources'][0]
     if source['format'] in {'parquet', 'json'}:
         index = job['index']
         if source['format'] == 'parquet':
-            result = parquet_page(dict(sources=[source], page=index+1, page_size=1), raw=True)
+            result = parquet_page(dict(sources=[source], page=index+1, page_size=1,
+                                       adapter=job.get('adapter')), raw=True)
             rows, total = result['rows'], result['total']
         else:
             data = json_records(source)
             rows, total = data[index:index+1], len(data)
         if not rows:
             raise Problem('Frame index out of range', 404)
-        meta, atoms = json_frame(rows[0])
+        decode = opoly_configuration if job.get('adapter') == 'opoly26' else json_frame
+        meta, atoms = decode(rows[0])
         return configuration(index, index+1 < total, [], '', meta, atoms)
     is_json = source['format'] == 'jsonl'
     offsets = []
@@ -217,7 +246,9 @@ def fields(names):
 
 def parquet(source):
     import pyarrow.parquet as pq
-    return pq.ParquetFile(source['path'], thrift_string_size_limit=8_000_000,
+    # Positive buffered reads avoid materializing multi-GB column chunks.
+    return pq.ParquetFile(source['path'], buffer_size=65536, pre_buffer=False,
+                          thrift_string_size_limit=8_000_000,
                           thrift_container_size_limit=1_000_000)
 
 
@@ -225,7 +256,10 @@ def parquet_page(job, raw=False):
     # Page only relevant row groups, including on large archives.
     file = parquet(job['sources'][0])
     schema = file.schema_arrow
-    names = fields(schema.names)
+    projection = None
+    if raw and job.get('adapter') == 'opoly26':
+        projection = [name for name in OPOLY_FIELDS if name in schema.names]
+    names = fields(schema.names if projection is None else projection)
     cols = [dict(name=n, type=str(schema.field(n).type)) for n in names]
     remaining = job['page_size']
     skip = (job['page'] - 1) * remaining
@@ -235,7 +269,8 @@ def parquet_page(job, raw=False):
         if skip >= count:
             skip -= count
             continue
-        for batch in file.iter_batches(batch_size=512, row_groups=[i], use_threads=False):
+        for batch in file.iter_batches(batch_size=32 if raw else 512, columns=projection,
+                                       row_groups=[i], use_threads=False):
             if skip >= len(batch):
                 skip -= len(batch)
                 continue

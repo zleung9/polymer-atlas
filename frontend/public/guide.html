@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>使用文档 · Polymer Atlas</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #152e2a;
+        --body: #30443f;
+        --muted: #536961;
+        --line: #dbe4df;
+        --green: #09654e;
+        --soft: #e8f4ec;
+        --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+        --top: 68px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.82 system-ui,
+          -apple-system,
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        color: var(--body);
+        background: #fcfdfa;
+      }
+      button,
+      a {
+        color: var(--green);
+        text-underline-offset: 4px;
+      }
+      button {
+        cursor: pointer;
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #d78736;
+        outline-offset: 3px;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        background: #fcfdfa;
+        z-index: 2;
+        border-bottom: 1px solid var(--line);
+      }
+      .top,
+      .layout {
+        width: min(1152px, 91%);
+        margin: auto;
+      }
+      .top,
+      .brand,
+      .links,
+      .actions,
+      figcaption,
+      .bottom {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .top {
+        height: var(--top);
+        justify-content: space-between;
+        font-size: 14px;
+      }
+      .brand {
+        font-weight: 740;
+        color: var(--ink);
+        gap: 9px;
+        font-size: 18px;
+        letter-spacing: -0.45px;
+        line-height: 1;
+      }
+      .brand svg {
+        color: var(--green);
+      }
+      .brand small {
+        font-size: 13px;
+        margin-left: 6px;
+        padding-left: 14px;
+        color: var(--muted);
+        border-left: 1px solid #b6c6bf;
+        line-height: 20px;
+      }
+      header a,
+      .actions a,
+      nav a {
+        text-decoration: none;
+      }
+      header a:hover,
+      .actions a:hover,
+      nav a:hover {
+        text-decoration: underline;
+      }
+      .links a:last-child {
+        padding: 4px 14px;
+        border: 1px solid #bed1c6;
+        border-radius: 7px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 212px minmax(0, 796px);
+        gap: clamp(3rem, 7vw, 96px);
+      }
+      aside {
+        position: sticky;
+        top: calc(var(--top) + 1px);
+        height: calc(100dvh - var(--top) - 1px);
+        border-right: 1px solid var(--line);
+        padding: 30px 18px 30px 0;
+        overflow-y: auto;
+      }
+      nav {
+        display: grid;
+        gap: 3px;
+        font-size: 14px;
+      }
+      nav b,
+      .label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 660;
+        letter-spacing: 0.07em;
+      }
+      nav b {
+        margin: 20px 10px 4px;
+      }
+      nav b:first-child {
+        margin-top: 8px;
+      }
+      nav a {
+        color: var(--body);
+        border-radius: 5px;
+        padding: 6px 10px;
+      }
+      nav a[aria-current] {
+        background: var(--soft);
+        color: var(--green);
+        font-weight: 650;
+      }
+      #menu {
+        display: none;
+      }
+      main {
+        padding: 48px 0 40px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      section {
+        scroll-margin-top: calc(var(--top) + 24px);
+        padding: 38px 0;
+        border-top: 1px solid var(--line);
+      }
+      section:first-child {
+        padding-top: 0;
+        border: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        color: var(--ink);
+        line-height: 1.4;
+        letter-spacing: -0.02em;
+        margin: 0 0 14px;
+      }
+      h1 {
+        font-size: clamp(32px, 4vw, 44px);
+        margin: 8px 0 12px;
+      }
+      h2 {
+        font-size: clamp(22px, 3vw, 27px);
+      }
+      h3 {
+        font-size: 18px;
+        margin: 26px 0 9px;
+      }
+      p {
+        margin: 10px 0;
+      }
+      section > :last-child {
+        margin-bottom: 0;
+      }
+      .label {
+        color: var(--green);
+        font: 600 12px/1.7 var(--mono);
+        letter-spacing: 0.12em;
+      }
+      .lead {
+        font-size: 17px;
+        max-width: 38em;
+      }
+      .actions {
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 22px;
+      }
+      .actions a {
+        padding: 8px 16px;
+        border-radius: 7px;
+        font-size: 14px;
+        border: 1px solid #b9d1c4;
+        font-weight: 600;
+      }
+      .actions a:first-child {
+        background: var(--green);
+        border-color: var(--green);
+        color: white;
+      }
+      ol {
+        padding-left: 1.6em;
+      }
+      li {
+        margin: 8px 0;
+        padding-left: 4px;
+      }
+      li::marker {
+        color: var(--green);
+        font-weight: bold;
+      }
+      .note {
+        background: #f1f6f1;
+        border-left: 3px solid #6da388;
+        padding: 13px 18px;
+        margin: 20px 0;
+        font-size: 15px;
+      }
+      .attention {
+        background: #faf5e9;
+        border-color: #c98238;
+      }
+      code {
+        font: 0.91em/1.6 var(--mono);
+        background: #edf1ed;
+        color: #135546;
+        border-radius: 4px;
+        padding: 0.14em 0.28em;
+      }
+      figure {
+        margin: 17px 0;
+        border-radius: 10px;
+        background: #152e2a;
+        overflow: hidden;
+      }
+      figcaption {
+        color: #bfdbd1;
+        padding: 8px 17px;
+        font: 13px/1.7 var(--mono);
+        justify-content: space-between;
+        gap: 8px;
+        background: #203b35;
+      }
+      figcaption button {
+        background: transparent;
+        color: white;
+        border: 1px solid #65847a;
+        border-radius: 5px;
+        padding: 3px 12px;
+        flex-shrink: 0;
+        font: 13px/1.7 system-ui;
+      }
+      figcaption button:hover {
+        background: #36594f;
+      }
+      pre {
+        padding: 18px 20px;
+        margin: 0;
+        overflow: auto;
+        tab-size: 4;
+        white-space: pre;
+        font: 14px/1.75 var(--mono);
+        color: #eff9f6;
+      }
+      pre code {
+        font: inherit;
+        color: inherit;
+        background: none;
+        padding: 0;
+      }
+      pre:focus-visible {
+        outline-offset: -4px;
+      }
+      pre span {
+        color: #94dbc2;
+      }
+      dl {
+        margin: 18px 0;
+      }
+      dl div {
+        display: grid;
+        grid-template-columns: minmax(120px, 25%) 1fr;
+        gap: 16px;
+        border-top: 1px solid var(--line);
+        padding: 13px 0;
+        font-size: 15px;
+      }
+      dt {
+        font-weight: 650;
+        color: var(--ink);
+      }
+      dd {
+        margin: 0;
+      }
+      .bottom {
+        justify-content: space-between;
+        border-top: 1px solid var(--line);
+        padding: 20px 0;
+        font-size: 14px;
+      }
+      @media (max-width: 850px) {
+        :root {
+          --top: 58px;
+        }
+        .layout {
+          display: block;
+        }
+        aside {
+          height: auto;
+          padding: 0;
+          border: 0;
+          z-index: 1;
+          overflow: visible;
+          background: #fcfdfa;
+        }
+        #menu {
+          width: 100%;
+          background: none;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: 0;
+          border-bottom: 1px solid var(--line);
+          padding: 10px 0;
+          font-size: 14px;
+        }
+        #menu::after {
+          content: '⌄';
+          font: 20px/1 var(--mono);
+        }
+        #menu[aria-expanded='true']::after {
+          transform: rotate(180deg);
+        }
+        #menu[aria-expanded='false'] + nav {
+          display: none;
+        }
+        nav {
+          max-height: calc(100dvh - 128px);
+          overflow: auto;
+          position: absolute;
+          top: 100%;
+          background: #fcfdfa;
+          width: 100%;
+          box-shadow: 0 14px 16px #153a2614;
+          padding: 0 10px 14px;
+        }
+        main {
+          padding-top: 25px;
+        }
+        section {
+          padding: 30px 0;
+          scroll-margin-top: calc(var(--top) + 64px);
+        }
+        .brand small {
+          display: none;
+        }
+        .links {
+          gap: 14px;
+        }
+        .links a:last-child {
+          padding: 3px 9px;
+        }
+      }
+      @media (max-width: 560px) {
+        .brand {
+          font-size: 16px;
+          gap: 5px;
+        }
+        .brand svg {
+          width: 26px;
+        }
+        .top {
+          gap: 8px;
+          font-size: 13px;
+        }
+        .links {
+          gap: 10px;
+        }
+        .links a:nth-child(2) {
+          display: none;
+        }
+        body,
+        .lead {
+          font-size: 15px;
+        }
+        pre {
+          padding: 14px;
+          font-size: 13px;
+        }
+        figcaption {
+          padding: 7px 12px;
+        }
+        dl div {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+        .actions a {
+          padding: 8px 12px;
+        }
+      }
+      @media print {
+        header,
+        aside,
+        .actions,
+        .bottom,
+        figcaption button {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        pre {
+          white-space: pre-wrap;
+        }
+        figure,
+        pre,
+        figcaption,
+        pre span {
+          background: white;
+          color: black;
+        }
+        figure {
+          break-inside: avoid;
+          border: 1px solid #ccc;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <a class="brand" href="/dataset"
+          ><svg width="33" height="33" viewBox="0 0 38 38" aria-hidden="true" fill="none">
+            <path
+              stroke="currentColor"
+              stroke-width="2.8"
+              d="M4 19 12 5h15l7 14-7 14H12ZM4 19h15l8-14M19 19l8 14"
+            />
+            <circle cx="19" cy="19" r="4" fill="currentColor" />
+            <circle cx="12" cy="5" r="3.8" fill="#de8c44" /></svg
+          >Polymer Atlas<small>文档中心</small></a
+        >
+        <div class="links">
+          <a href="/dataset">数据目录</a><a href="/docs">接口参考 ↗</a
+          ><a href="/account">个人账号</a>
+        </div>
+      </div>
+    </header>
+    <div class="layout">
+      <aside>
+        <button id="menu" aria-expanded="false" aria-controls="contents">目录 · 使用文档</button>
+        <nav id="contents" aria-label="章节导航">
+          <b>开始使用</b><a href="#start">使用文档</a><a href="#account">邮箱登录与令牌</a
+          ><a href="#search">跨库查找聚合物</a><a href="#studio">数据卡与工作台</a>
+          <b>Python 客户端</b><a href="#python">安装与连接</a><a href="#records">查找来源记录</a
+          ><a href="#download">按版本下载</a><a href="#publish">增量上传与发布</a>
+          <b>应用程序编程接口</b><a href="#api">请求与分页</a><a href="#query">工作台查询</a
+          ><a href="#batch">批次与校验规则</a><a href="#mapping">配置对象索引</a> <b>排查问题</b
+          ><a href="#errors">错误与重试</a><a href="/docs">完整接口参考 ↗</a>
+        </nav>
+      </aside>
+      <main>
+        <section id="start">
+          <div class="label">POLYMER ATLAS / DOCS</div>
+          <h1>使用文档</h1>
+          <p class="lead">
+            从一个聚合物名称出发，找到不同数据集里的测量值，追溯原始文件，再把选定版本下载到本地。持续产生计算结果时，可以分批上传并发布新版本。
+          </p>
+          <div class="actions">
+            <a href="#python">使用 Python →</a><a href="#api">调用接口 →</a
+            ><a href="#publish">发布数据 →</a>
+          </div>
+        </section>
+        <section id="account">
+          <h2>邮箱登录与个人令牌</h2>
+          <ol>
+            <li>
+              打开<a href="/account">个人账号</a>，使用厦门大学邮箱免密登录。默认支持
+              <code>@xmu.edu.cn</code> 和 <code>@stu.xmu.edu.cn</code>，具体以本站配置为准。
+            </li>
+            <li>
+              在 10
+              分钟内输入六位验证码，或通过邮件中的一次性链接确认登录。任选一种。再次发送后只使用最新邮件。
+            </li>
+            <li>
+              首次登录后默认有读取权限。仅使用网页时无需创建令牌。脚本或本地智能助手需要访问数据时，在个人账号中为每个工具分别创建令牌。
+            </li>
+          </ol>
+          <p>
+            只查资料和下载时选<strong>只读</strong>（<code>read</code>）。发布数据前请让管理员审核并开通写权限，刷新账号页再创建<strong>读写</strong>令牌（<code>read</code>、<code>write</code>）。旧的只读令牌不会自动升级。
+          </p>
+          <div class="note attention">
+            令牌明文只在创建时显示一次，有效期 90
+            天。保存在本机凭据管理器中，切勿粘贴到聊天、代码或网址。退出网页不会撤销令牌。设备遗失或凭据泄露时请立即在个人账号中撤销对应令牌。
+          </div>
+        </section>
+        <section id="search">
+          <h2>跨库查找聚合物</h2>
+          <p>
+            在数据目录中选择「聚合物检索」，输入名称、别名或结构字符串。试试<a
+              href="/dataset?scope=entities&amp;q=聚苯乙烯"
+              >搜索聚苯乙烯</a
+            >。如果只知道项目或数据库名称，切回「数据集」。
+          </p>
+          <ol>
+            <li>
+              <strong>核对候选对象。</strong
+              >缩写可能有多个含义。先比较完整名称、结构和别名，再进入对象页。
+            </li>
+            <li>
+              <strong>查看记录。</strong
+              >登录后按记录类型或属性筛选。点击来源路径，核对数据集版本、子集、文件和原始行号。
+            </li>
+            <li>
+              <strong>比较测量条件。</strong
+              >即使对象相同，分子量、制备条件和温标也可能不同。先核对单位和方法，再合并数据。
+            </li>
+          </ol>
+          <div class="note">
+            检查结果上方的索引覆盖范围。没有命中只表示已索引的记录中没有匹配项。对未映射文件，可按来源数据集继续查找。
+          </div>
+        </section>
+        <section id="studio">
+          <h2>数据卡与工作台</h2>
+          <p>
+            先阅读数据卡（Data Card）中的来源、许可、字段和单位。网页只读，修改说明需要通过<a
+              href="#publish"
+              >客户端或接口提交</a
+            >。进入数据工作台（Data Studio）后选择版本，再选子集。
+          </p>
+          <dl>
+            <div>
+              <dt>表格</dt>
+              <dd>
+                分页查看样本、按列排序、搜索内容或检查统计分布。更复杂的条件可用<a href="#query"
+                  >只读查询</a
+                >。同一子集可以包含多个表格分片。
+              </dd>
+            </div>
+            <div>
+              <dt>分子动力学轨迹</dt>
+              <dd>
+                按帧观察原子位置，检查元素顺序、晶胞和时间。首帧编号为
+                0。没有时间信息的快照不能直接用于推算动力学过程。
+              </dd>
+            </div>
+            <div>
+              <dt>计算构型</dt>
+              <dd>
+                对于密度泛函理论（DFT）训练数据，逐构型查看原子坐标、能量和力，结合数据卡确认能量及受力单位。构型顺序不代表时间。
+              </dd>
+            </div>
+            <div>
+              <dt>其他文件</dt>
+              <dd>
+                工作台暂不支持的文件可到文件列表核对。只有来源说明的条目可能没有可下载的原始数据。
+              </dd>
+            </div>
+          </dl>
+          <p>
+            子集（<code>subset</code>）用于区分数据来源或物性任务。平台不分配训练集或测试集，下载后按研究设计自行划分。
+          </p>
+        </section>
+        <section id="python">
+          <div class="label">PYTHON</div>
+          <h2>安装与连接</h2>
+          <p>
+            使用 Python 3.10 或更高版本。在 Polymer Atlas 源码仓库根目录打开 Bash
+            终端。以下命令会同时安装
+            pandas，便于把小型数据表加载到内存。输入本站根地址时保留协议与端口，去掉末尾的
+            <code>/guide</code>。
+          </p>
+          <figure>
+            <figcaption>Bash · 安装客户端</figcaption>
+            <pre><code>python -m pip install './sdk[pandas]'
+read -r -p 'Atlas 站点根地址: ' ATLAS_URL
+export ATLAS_URL="${ATLAS_URL%/}"</code></pre>
+          </figure>
+          <p>
+            在同一个终端启动 Python。下面的登录方法优先读取环境变量
+            <code>ATLAS_TOKEN</code>，未设置时提示输入个人令牌，输入内容不会回显。后续 Python
+            示例沿用这个 <code>client</code>。
+          </p>
+          <figure>
+            <figcaption>Python · 验证连接</figcaption>
+            <pre><code>from polymer_atlas import AtlasClient
+
+client = AtlasClient.login()
+print(client.me()["scopes"])
+for item in client.list_datasets(search="PolyBench26")["items"]:
+    print(item["slug"], item["version"])</code></pre>
+          </figure>
+          <p>
+            无人值守的脚本和本地智能助手可通过本机凭据管理器注入 <code>ATLAS_URL</code> 和
+            <code>ATLAS_TOKEN</code>。助手在本地运行，平台只接收经过授权的请求。用完后调用
+            <code>client.close()</code> 释放连接。
+          </p>
+        </section>
+        <section id="records">
+          <h2>查找来源记录</h2>
+          <p>
+            先列出候选，再根据名称、结构和匹配依据选定对象。不要默认取第一条。这里的编号是搜索结果中的
+            <code>id</code>。
+          </p>
+          <figure>
+            <figcaption>Python · 查看候选</figcaption>
+            <pre><code>hits = client.search_entities("聚苯乙烯")
+print(hits["coverage"])
+for hit in hits["items"]:
+    print(hit["id"], hit["name"], hit["structure"], hit["match"])</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Python · 读取前五条记录</figcaption>
+            <pre><code>from itertools import islice
+
+entity = input("已核对的对象编号: ").strip()
+for row in islice(client.iter_records(entity), 5):
+    print(row["dataset_name"], row["revision"], row["path"])
+    print(row["row_number"], row["values"])</code></pre>
+          </figure>
+          <p>
+            <code>iter_records</code> 自动翻页。按需传入
+            <code>property="Tg"</code> 筛选声明了玻璃化转变温度的记录。要限定历史版本，同时传入
+            <code>dataset</code> 和 <code>revision</code>。
+          </p>
+        </section>
+        <section id="download">
+          <h2>按版本下载</h2>
+          <p>
+            下面以 PolyBench26 的版本 1 为例。先查数据卡和子集，选择一个表格子集。仅查看样本时使用
+            <code>streaming=True</code>，程序会按页读取。
+          </p>
+          <figure>
+            <figcaption>Python · 选定子集</figcaption>
+            <pre><code>slug, rev = "22-polybench26", "1"
+print(client.get_card(slug, revision=rev)["name"])
+subsets = client.list_subsets(slug, revision=rev)["items"]
+for part in subsets:
+    if part["path"].endswith("/Tg.csv"):
+        print(part["id"], part["path"])
+        rows = client.load_dataset(
+            slug, revision=rev, subset=part["id"], streaming=True
+        )
+        print(next(rows, None))
+        break</code></pre>
+          </figure>
+          <p>
+            要获得本地原文件，按相对路径匹配下载。省略
+            <code>allow_patterns</code> 会下载整个版本，请先检查可用空间和许可。
+          </p>
+          <figure>
+            <figcaption>Python · 下载匹配的表格</figcaption>
+            <pre><code>paths = client.snapshot_download(
+    "22-polybench26", "./polybench-v1",
+    revision="1", allow_patterns=["*/Tg.csv"], require_hash=True
+)
+print(paths)</code></pre>
+          </figure>
+          <p>
+            客户端按清单核对大小和 SHA-256（256
+            位安全散列算法）摘要。部分历史文件没有完整摘要，<code>require_hash=True</code>
+            会拒绝下载这些文件。默认模式会警告并仅核对大小。对于带摘要的文件，中断后用同一版本和目标目录重新执行即可续传。已有的同名文件无法验证时，请换一个空目录。
+          </p>
+          <div class="note">
+            下载和查询导出会留下审计记录。个人账号用于识别操作人，请勿多人共用令牌。为复现实验，建议同时保存版本、相对路径、子集编号和文件摘要。
+          </div>
+        </section>
+        <section id="publish">
+          <h2>增量上传与发布</h2>
+          <p>
+            下面展示首次发布。示例会创建正式数据集并写入数据，请使用已获授权的唯一标识和自己的真实数据。已有数据集跳过
+            <code>create_dataset</code>，核对最新版本后再追加。
+          </p>
+          <h3>1. 准备封存的数据表</h3>
+          <p>
+            将本次新增的逗号分隔值（CSV）表格放在
+            <code>./results</code>
+            中。示例要求每条记录有唯一的样品编号、聚合物名称和以开尔文为单位的玻璃化转变温度。以下仅展示表头。
+          </p>
+          <figure>
+            <figcaption>CSV · 字段名称</figcaption>
+            <pre><code>sample_id,polymer_name,property,Tg,Tg_unit</code></pre>
+          </figure>
+          <h3>2. 创建批次并配置数据卡</h3>
+          <figure>
+            <figcaption>Python · 首次发布前</figcaption>
+            <pre><code>slug = input("新的数据集标识: ").strip()
+client.create_dataset(slug, "聚合物玻璃化转变温度")
+batch = client.begin_batch(slug, idempotency_key="run-01")
+print(batch.id)
+rule = {
+    "required": ["sample_id", "polymer_name", "property", "Tg_unit"],
+    "types": {"Tg": "number"},
+    "units": {"Tg": "K"},
+    "primary_key": "sample_id",
+}
+batch.update_card(
+    overview_markdown="## 玻璃化转变温度\nTg 以开尔文记录。",
+    metadata={"validation": {"Tg": rule}},
+)</code></pre>
+          </figure>
+          <p>
+            保存返回的批次编号。<code>idempotency_key</code>
+            用来识别同一次提交，网络重试沿用原值。创建卡片时请按实际情况补齐来源、授权和测量方法。只更新卡片也要创建批次、校验并发布，可省略文件上传。
+          </p>
+          <h3>3. 只上传本次新增分片</h3>
+          <figure>
+            <figcaption>Python · 完整校验后发布</figcaption>
+            <pre><code>batch.upload_folder(
+    "./results", prefix="run-01", subset="Tg", kind="table"
+)
+report = batch.validate()
+if report.passed:
+    result = batch.publish("发布首批温度测量记录")
+    print(result["version"])
+else:
+    print(report.errors)</code></pre>
+          </figure>
+          <p>
+            下次追加时使用新的批次键和路径前缀，例如
+            <code>run-02</code
+            >。沿用同一子集和已有校验规则。目录上传跳过隐藏文件及符号链接。旧版本文件不可覆盖。
+          </p>
+          <div class="note">
+            网络中断后使用
+            <code>client.get_batch(批次编号).status()</code>
+            查看状态。未传完的原文件可重复登记并续传。若文件内容已经修改，创建新批次并重新校验。状态为
+            <code>published</code> 时直接读取返回的版本号。
+          </div>
+        </section>
+        <section id="api">
+          <div class="label">API / V1</div>
+          <h2>请求与分页</h2>
+          <p>
+            应用程序编程接口（API）的统一前缀为 <code>/api/v1</code>。先按<a href="#python"
+              >安装与连接</a
+            >设置站点根地址 <code>ATLAS_URL</code>，直接调用接口无需安装 Python
+            包。在可信的加密连接上使用个人令牌，避免把令牌写进命令历史或查询参数。
+          </p>
+          <figure>
+            <figcaption>Bash · 登录检查与对象检索</figcaption>
+            <pre><code>read -r -s -p '个人令牌: ' ATLAS_TOKEN
+printf '\n'
+api="${ATLAS_URL%/}/api/v1"
+atlas_request() {
+  printf 'Authorization: Bearer %s\n' "$ATLAS_TOKEN" |
+    curl --fail-with-body -sS -H @- "$@"
+}
+atlas_request "$api/auth/me"
+atlas_request -G "$api/search" \
+  --data-urlencode 'q=聚苯乙烯' --data 'scope=entities'</code></pre>
+          </figure>
+          <p>
+            后续命令沿用同一个 Bash 终端的
+            <code>atlas_request</code> 函数，只将它用于本站地址。操作结束后执行
+            <code>unset ATLAS_TOKEN</code>。也可在<a href="/docs">完整接口参考</a
+            >中查看参数类型和响应结构。
+          </p>
+          <figure>
+            <figcaption>Bash · 获取来源</figcaption>
+            <pre><code>read -r -p '对象编号: ' entity
+atlas_request "$api/entities/$entity"
+atlas_request -G "$api/entities/$entity/records" --data 'limit=20'</code></pre>
+          </figure>
+          <p>
+            搜索使用 <code>page</code> 和 <code>page_size</code>。原始记录请读取
+            <code>items</code>，若返回非空 <code>next_cursor</code>，将它作为
+            <code>cursor</code> 传回，保持原筛选条件不变。每页最多 100 条。
+          </p>
+          <p>
+            获取指定版本的文件清单用
+            <code>GET /datasets/{id}/snapshot?revision=1</code>。从清单取得文件编号后请求
+            <code>GET /files/{file_id}/download?revision=1</code>。续传时指定
+            <code>Range</code> 并核对返回的字节区间，避免把完整响应重复拼接到本地文件。
+          </p>
+        </section>
+        <section id="query">
+          <h2>工作台查询</h2>
+          <p>
+            先向
+            <code>GET /datasets/{id}/subsets</code>
+            请求可用子集。以下示例选取已发布的表格子集，使用返回的
+            <code>id</code>。结构化查询语言（SQL）仅支持对当前子集的
+            <code>records</code> 表执行单条只读 <code>SELECT</code>。
+          </p>
+          <figure>
+            <figcaption>Bash · 查询前十行</figcaption>
+            <pre><code>atlas_request "$api/datasets/22-polybench26/subsets?revision=1"
+read -r -p '表格子集编号: ' subset
+atlas_request "$api/datasets/22-polybench26/query" \
+  -H 'Content-Type: application/json' \
+  --data "{\"revision\":\"1\",\"subset\":\"$subset\",\"sql\":\"SELECT * FROM records LIMIT 10\"}"</code></pre>
+          </figure>
+          <p>对上文发布的温度表，可以直接用 Python 统计均值。请先改成实际的数据集标识和版本。</p>
+          <figure>
+            <figcaption>Python · 按物性汇总</figcaption>
+            <pre><code>result = client.query(
+    slug, "SELECT property, AVG(Tg) FROM records GROUP BY property",
+    subset="Tg", revision="1"
+)
+print(result["columns"], result["rows"])</code></pre>
+          </figure>
+          <p>
+            查询最多返回 500 行。默认返回结构化数据，请检查 <code>truncated</code>。请求体增加
+            <code>"format":"csv"</code> 可导出表格，响应头
+            <code>X-Atlas-Truncated</code>
+            指示是否截断。分析超出扫描限制时，先选单个较小分片或下载到本地。
+          </p>
+          <dl>
+            <div>
+              <dt>分页记录</dt>
+              <dd>
+                <code>GET /datasets/{id}/rows</code> 支持
+                <code>subset</code
+                >、<code>revision</code>、<code>q</code>、<code>sort</code>、<code>order</code>、<code
+                  >page</code
+                >
+                和 <code>page_size</code>。每页最多 200 行。
+              </dd>
+            </div>
+            <div>
+              <dt>统计信息</dt>
+              <dd>
+                <code>GET /datasets/{id}/statistics</code> 要求表格子集。Python 可使用
+                <code>client.statistics(slug, subset="Tg")</code>。
+              </dd>
+            </div>
+            <div>
+              <dt>单帧与构型</dt>
+              <dd>
+                <code>GET /datasets/{id}/frame</code> 指定 <code>subset</code>、<code
+                  >revision</code
+                >
+                和从 0 开始的 <code>index</code>。Python 对应 <code>client.get_frame</code>。
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section id="batch">
+          <h2>批次与校验规则</h2>
+          <p>
+            以下接口需要写权限。所有相对路径均以 <code>/api/v1</code> 开头。<code>{batch}</code>
+            表示创建批次时返回的 <code>id</code>，<code>{file}</code> 表示登记分片时返回的临时编号。
+          </p>
+          <ol>
+            <li>
+              <strong>新建。</strong>首次建库用 <code>POST /datasets</code> 提交
+              <code>slug</code> 和 <code>name</code>。对已有数据集用
+              <code>POST /datasets/{id}/batches</code> 提交唯一的
+              <code>idempotency_key</code>，可附字符串 <code>base_version</code> 检查基础版本。
+            </li>
+            <li>
+              <strong>更新卡片。</strong><code>PUT /batches/{batch}/card</code> 支持
+              <code>overview_markdown</code>、<code>tags</code>、<code>license</code>、<code
+                >source_url</code
+              >
+              和
+              <code>metadata</code> 等字段。同批次再次写入会替换上次的卡片改动，请一次提交完整改动。
+            </li>
+            <li>
+              <strong>登记文件。</strong><code>POST /batches/{batch}/files</code> 提交
+              <code>path</code>、<code>size</code>（字节）、<code>sha256</code>（64
+              位十六进制字符串）、<code>subset</code> 和 <code>kind</code>。路径使用相对路径。
+            </li>
+            <li>
+              <strong>分块传输。</strong><code>PATCH /batches/{batch}/files/{file}</code> 使用
+              <code>application/octet-stream</code> 二进制正文，设置
+              <code>Upload-Offset</code> 为上次返回的 <code>offset</code>。服务器默认每块上限为 16
+              MiB（兆二进制字节）。
+            </li>
+            <li>
+              <strong>校验。</strong
+              ><code>POST /batches/{batch}/validate</code> 返回成功响应后仍须查看
+              <code>passed</code>。状态为 <code>rejected</code> 时检查
+              <code>errors</code> 中的路径、错误码、行号及字段。状态为
+              <code>ready</code> 时批次已封存。
+            </li>
+            <li>
+              <strong>发布。</strong><code>POST /batches/{batch}/publish</code> 提交
+              <code>message</code>，记录返回的 <code>version</code>。随时使用
+              <code>GET /batches/{batch}</code> 查看状态。校验失败时原版本不变。
+            </li>
+          </ol>
+          <h3>按子集声明约束</h3>
+          <p>
+            在
+            <code>metadata.validation</code>
+            下以子集名为键。新规则在该子集首次发布前声明。已有子集更换规则时请新建子集，并保留原有规则。
+          </p>
+          <dl>
+            <div>
+              <dt><code>required</code></dt>
+              <dd>必填字段数组。要逐行核查温标，请把 <code>Tg_unit</code> 也列为必填。</dd>
+            </div>
+            <div>
+              <dt><code>types</code></dt>
+              <dd>
+                字段类型映射，可选
+                <code>number</code
+                >、<code>integer</code>、<code>string</code>、<code>boolean</code>。
+              </dd>
+            </div>
+            <div>
+              <dt><code>units</code></dt>
+              <dd>
+                字段的预期单位。如果记录提供同名加
+                <code>_unit</code> 的字段，必须与声明一致。系统不会替你换算温度。
+              </dd>
+            </div>
+            <div>
+              <dt><code>primary_key</code></dt>
+              <dd>唯一标识列。校验同一子集内当前批次与已发布批次的重复主键。</dd>
+            </div>
+          </dl>
+          <p>
+            <code>kind</code> 可选
+            <code>auto</code>、<code>table</code>、<code>trajectory</code>、<code>dft</code> 或
+            <code>attachment</code>。轨迹需保持原子种类和顺序一致。计算构型应提供
+            <code>species</code>、<code>positions</code>、<code>forces</code> 和有限数值
+            <code>energy</code>，坐标和受力各为原子数 × 3。附件仅接受支持的文本格式。
+          </p>
+        </section>
+        <section id="mapping">
+          <h2>配置对象索引</h2>
+          <p>
+            标准字段如 <code>polymer_name</code>、<code>psmiles</code> 和
+            <code>sample_id</code> 可自动识别。自定义列名时，在发布前随卡片提交
+            <code>metadata.entity_mappings</code
+            >，键为完整逻辑路径。下例对应前文温度表，假设文件名为 <code>measurements.csv</code>。
+          </p>
+          <figure>
+            <figcaption>JSON · 数据卡请求体片段</figcaption>
+            <pre><code>{
+  "metadata": {
+    "entity_mappings": {
+      "run-01/measurements.csv": {
+        "name": "polymer_name",
+        "record_id": "sample_id",
+        "property": "property",
+        "kind": "experiment"
+      }
+    }
+  }
+}</code></pre>
+          </figure>
+          <p>
+            <code>name</code>、<code>structure</code>、<code>entity_key</code>
+            至少映射一个列名。仅在拥有可靠的跨库统一编号时指定 <code>entity_key</code>。<code
+              >kind</code
+            >
+            在这里是检索使用的记录类别，不改变上传文件类型。若同时设置校验规则，将两个配置合并到同一个
+            <code>metadata</code> 中提交。
+          </p>
+          <p>
+            跨库索引可读取逗号或制表符分隔的表格和逐行 JSON（JavaScript
+            对象表示法）记录。轨迹等非表格文件请附一张包含对象名称、运行编号和原始路径的关联表，并对这张表配置映射。
+          </p>
+        </section>
+        <section id="errors">
+          <h2>错误与重试</h2>
+          <p>
+            先检查响应中的
+            <code>detail</code>
+            和批次校验报告。向管理员反馈时提供时间、数据集、批次编号和错误码，移除请求头中的令牌。
+          </p>
+          <dl>
+            <div>
+              <dt>401 · 身份失效</dt>
+              <dd>再次登录网页。脚本请检查环境变量，确认个人令牌未到期、未被撤销。</dd>
+            </div>
+            <div>
+              <dt>403 · 权限不足</dt>
+              <dd>核对账号和当前令牌的权限。管理员授写后需重新创建读写令牌。</dd>
+            </div>
+            <div>
+              <dt>404 · 未找到</dt>
+              <dd>检查数据集标识、发布版本和子集编号。尚未发布的文件不能从正式清单读取。</dd>
+            </div>
+            <div>
+              <dt>409 · 发生冲突</dt>
+              <dd>
+                续传时先核实服务器已接收的偏移。若基础版本已变化，先对比最新清单再提交。检索游标过期时从第一页重新读取。
+              </dd>
+            </div>
+            <div>
+              <dt>408 / 413 · 超限</dt>
+              <dd>
+                工作台查询超时或超出资源限制时，缩小子集、改查单个分片或下载后本地分析。上传时核对分块大小和声明的总字节数。
+              </dd>
+            </div>
+            <div>
+              <dt>422 · 参数错误</dt>
+              <dd>
+                核对请求字段、数据类型、列映射和只读查询语法。文件校验失败时按报告定位具体行或帧。
+              </dd>
+            </div>
+            <div>
+              <dt>429 · 请求过多</dt>
+              <dd>
+                优先按
+                <code>Retry-After</code>
+                指定的秒数等待，否则逐步延长请求间隔。登录邮件每分钟可重发一次。
+              </dd>
+            </div>
+            <div>
+              <dt>503 · 服务不可用</dt>
+              <dd>
+                稍后重试。若上传或发布请求中断，先查原批次状态。持续异常请联系管理员检查邮件和存储服务。
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <div class="bottom">
+          <a href="/docs">查看完整接口参考 ↗</a><a href="#start">回到开头 ↑</a>
+        </div>
+      </main>
+    </div>
+    <script>
+      const menu = document.querySelector('#menu');
+      const nav = document.querySelector('nav');
+      const links = [...nav.querySelectorAll('a[href^="#"]')];
+      const entries = links
+        .map((link) => ({ link, section: document.querySelector(link.hash) }))
+        .filter((entry) => entry.section);
+      function setOpen(open) {
+        menu.setAttribute('aria-expanded', String(open));
+      }
+      menu.addEventListener('click', () => setOpen(menu.getAttribute('aria-expanded') !== 'true'));
+      nav.addEventListener('click', () => setOpen(false));
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+          setOpen(false);
+          menu.focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('aside')) setOpen(false);
+      });
+      let active;
+      function highlight() {
+        const current =
+          entries.filter(({ section }) => section.getBoundingClientRect().top <= 134).pop() ||
+          entries[0];
+        if (current === active) return;
+        active?.link.removeAttribute('aria-current');
+        active = current;
+        current.link.setAttribute('aria-current', 'location');
+        menu.textContent = '目录 · ' + current.link.textContent;
+        if (!menu.offsetHeight) {
+          const aside = nav.parentElement;
+          const top = current.link.offsetTop;
+          if (top < aside.scrollTop || top + 44 > aside.scrollTop + aside.clientHeight)
+            aside.scrollTop = top - aside.clientHeight / 2;
+        }
+      }
+      window.addEventListener('scroll', highlight, { passive: true });
+      window.addEventListener('resize', highlight);
+      highlight();
+      for (const figure of document.querySelectorAll('figure')) {
+        const button = document.createElement('button');
+        button.textContent = '复制';
+        const code = figure.querySelector('code');
+        const caption = figure.querySelector('figcaption');
+        button.setAttribute('aria-label', '复制' + caption.textContent);
+        caption.append(button);
+        figure.querySelector('pre').tabIndex = 0;
+        let timer;
+        button.onclick = async () => {
+          clearTimeout(timer);
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = '已复制';
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(code);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+            button.textContent = '已选中，请复制';
+          }
+          timer = setTimeout(() => (button.textContent = '复制'), 2500);
+        };
+      }
+    </script>
+  </body>
+</html>
