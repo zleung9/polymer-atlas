@@ -23,7 +23,7 @@ def env(tmp_path, monkeypatch):
 
 def make_app(env, token='test-secret'):
     root, url = env
-    return create_app(url, root, token, 'http://testserver')
+    return create_app(url, root, token, 'http://testserver', legacy_writes=True)
 
 
 @pytest.fixture

@@ -10,6 +10,8 @@ frontend/dist
 **/node_modules
 **/*.tsbuildinfo
 backend/.venv
+backend/data
+sdk/.venv
 **/__pycache__
 .pytest_cache
 tests

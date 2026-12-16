@@ -8,6 +8,7 @@ import mimetypes
 import os
 import secrets
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -25,6 +26,9 @@ from starlette.concurrency import run_in_threadpool
 
 from .db import ApiToken, AuditLog, Dataset, File, Upload, Version, VersionFile, database, now, uid
 from .storage import relative_path, safe_path, upload_lock
+from . import identity
+from .mounts import require_shared
+from .transfers import TransferAudit
 
 
 log = logging.getLogger(__name__)
@@ -36,6 +40,7 @@ class Principal:
     name: str
     owner: str
     scopes: tuple[str, ...]
+    user_id: str | None = None
 
     @property
     def actor(self) -> str:
@@ -120,8 +125,9 @@ def file_json(f):
     return {key: getattr(f, key) for key in ('id', 'path', 'size', 'sha256', 'media_type', 'modified_at')}
 
 
-def create_app(database_url=None, data_root=None, token=None, public_base_url=None):
+def create_app(database_url=None, data_root=None, token=None, public_base_url=None, *, legacy_writes=False):
     root = Path(data_root or os.getenv('DATA_ROOT', './backend/data')).resolve()
+    require_shared(root)
     root.mkdir(parents=True, exist_ok=True)
     engine, sessions = database(database_url or os.getenv('DATABASE_URL', f'sqlite:///{root}/catalog.db'))
     secret = token if token is not None else os.getenv('API_TOKEN', '')
@@ -141,13 +147,23 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             yield
         engine.dispose()
 
-    app = FastAPI(title='Polymer Atlas API', version='1.0.0', lifespan=lifespan)
+    app = FastAPI(title='Polymer Atlas API', version='2.0.0', lifespan=lifespan)
     app.state.sessions = sessions
     app.state.data_root = root
     app.state.engine = engine
 
     bootstrap = Principal(None, 'bootstrap', '', ('read', 'write', 'admin'))
-    mcp_service = Principal(None, 'mcp-client', '', ('read', 'write', 'admin'))
+    caller = ContextVar('mcp_caller', default=None)
+
+    def tool_actor(scope):
+        actor = caller.get()
+        if not actor or scope not in actor.scopes:
+            raise PermissionError('Required permission: ' + scope)
+        return actor
+
+    def guard_legacy():
+        if not legacy_writes:
+            raise HTTPException(410, 'Use /api/v1/datasets/{id}/batches for validated updates')
 
     def authenticate(authorization: str | None) -> Principal:
         if not secret:
@@ -164,7 +180,8 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             token = s.scalar(select(ApiToken).where(ApiToken.token_hash == digest, ApiToken.revoked_at.is_(None)))
             if not token:
                 raise HTTPException(401, 'Invalid or revoked bearer token', headers={'WWW-Authenticate': 'Bearer'})
-            principal = Principal(token.id, token.name, token.owner, tuple(token.scopes))
+            user_id = identity.validate_token(s, token)
+            principal = Principal(token.id, token.name, token.owner, tuple(token.scopes), user_id)
             token.last_used_at = now()
         return principal
 
@@ -180,7 +197,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             with sessions.begin() as s:
                 s.add(AuditLog(
                     token_id=principal.token_id if principal else None,
-                    actor=principal.actor if principal else 'anonymous',
+                    actor=principal.actor[:200] if principal else 'anonymous',
                     action=action,
                     dataset_id=dataset_id,
                     file_id=file_id,
@@ -197,7 +214,9 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     def require(scope: str):
         def dependency(request: Request, authorization: str | None = Header(None)) -> Principal:
             try:
-                principal = authenticate(authorization)
+                cookie = identity.resolve_session(sessions, request)
+                principal = (Principal(cookie.id, cookie.name, cookie.owner, tuple(cookie.scopes), cookie.owner)
+                             if cookie else authenticate(authorization))
             except HTTPException as exc:
                 record_audit(request, None, 'auth.denied', status_code=exc.status_code,
                              detail={'required_scope': scope})
@@ -206,19 +225,35 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                 record_audit(request, principal, 'auth.denied', status_code=403,
                              detail={'required_scope': scope})
                 raise HTTPException(403, f'Token lacks required scope: {scope}')
+            request.state.actor = principal
+            request.state.transfer = {'revision': request.query_params.get('revision', '')[:50]}
             return principal
         return dependency
 
     @app.middleware('http')
     async def security(request, call_next):
+        context = None
+        if request.method not in ('GET', 'HEAD', 'OPTIONS') or request.url.path == '/api/health':
+            try:
+                await run_in_threadpool(require_shared, root)
+            except RuntimeError:
+                return JSONResponse({'detail': 'Shared storage unavailable'}, status_code=503)
         if request.url.path == '/mcp' or request.url.path.startswith('/mcp/'):
             try:
-                authenticate(request.headers.get('authorization'))
+                context = caller.set(await run_in_threadpool(authenticate, request.headers.get('authorization')))
             except HTTPException as exc:
                 return JSONResponse({'detail': exc.detail}, status_code=exc.status_code, headers=exc.headers)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        finally:
+            if context is not None:
+                caller.reset(context)
         response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Referrer-Policy'] = 'no-referrer'
         return response
+
+    app.add_middleware(TransferAudit, sessions=sessions)
+    identity.register(app, sessions, require, base_url, secret)
 
     @app.exception_handler(IntegrityError)
     async def conflict(request, exc):
@@ -291,6 +326,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return payload
 
     @app.post('/api/datasets', status_code=201)
+    @app.post('/api/v1/datasets', status_code=201)
     def create_dataset(body: DatasetInput, request: Request, principal: Principal = Depends(require('write'))):
         return create_dataset_record(body, principal, request)
 
@@ -310,6 +346,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
 
     @app.patch('/api/datasets/{identifier}')
     def patch_dataset(identifier: str, body: DatasetPatch, request: Request, principal: Principal = Depends(require('write'))):
+        guard_legacy()
         return patch_dataset_record(identifier, body, principal, request)
 
     @app.get('/api/datasets/{identifier}/files')
@@ -334,31 +371,20 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                 raise HTTPException(404, 'File bytes unavailable')
             return f, path
 
-    def transferred_bytes(size: int, request: Request | None) -> int:
-        header = request.headers.get('range', '') if request else ''
-        if not header.startswith('bytes='):
-            return size
-        try:
-            first = header[6:].split(',')[0].strip()
-            start_text, end_text = first.split('-', 1)
-            start = int(start_text) if start_text else 0
-            end = min(int(end_text), size - 1) if end_text else size - 1
-            return max(0, end - start + 1)
-        except (ValueError, IndexError):
-            return size
-
-    def serve_download(identifier: str, principal: Principal, request: Request | None):
-        f, path = resolve_file(identifier)
-        record_audit(request, principal, 'download', file_id=f.id, dataset_id=f.dataset_id,
-                     transferred=transferred_bytes(f.size, request),
-                     detail={'path': f.path, 'size': f.size,
-                             'range': request.headers.get('range') if request else None})
-        return FileResponse(path, filename=Path(f.path).name, media_type='application/octet-stream')
-
     @app.get('/api/files/{identifier}/download')
     @app.get('/api/v1/files/{identifier}/download')
-    def download(identifier: str, request: Request, principal: Principal = Depends(require('read'))):
-        return serve_download(identifier, principal, request)
+    def download(identifier: str, request: Request, revision: str = '', principal: Principal = Depends(require('read'))):
+        f, path = resolve_file(identifier)
+        with sessions() as s:
+            revision = revision or s.get(Dataset, f.dataset_id).version
+            if not legacy_writes or request.query_params.get('revision'):
+                membership = s.scalar(select(Version.id).join(VersionFile).where(
+                    Version.dataset_id == f.dataset_id, Version.version == revision, VersionFile.file_id == f.id))
+                if not membership:
+                    raise HTTPException(404, 'File not in the requested revision')
+        request.state.transfer.update(dataset_id=f.dataset_id, file_id=f.id, revision=revision,
+                                      path=f.path, size=f.size, range=request.headers.get('range', '')[:200])
+        return FileResponse(path, filename=Path(f.path).name, media_type='application/octet-stream')
 
     @app.get('/api/files/{identifier}/preview')
     def preview(identifier: str):
@@ -405,6 +431,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return {'kind': 'text', 'content': content, 'truncated': truncated}
 
     def begin_upload_record(body: UploadInput, principal: Principal, request: Request | None) -> dict:
+        guard_legacy()
         with sessions.begin() as s:
             d = get_dataset_row(s, body.dataset_id)
             if s.scalar(select(File.id).where(File.dataset_id == d.id, File.path == body.path)):
@@ -424,6 +451,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return begin_upload_record(body, principal, request)
 
     def fetch_upload_status(identifier: str) -> dict[str, Any]:
+        guard_legacy()
         with sessions() as s:
             u = get_upload(s, identifier)
             return {'id': u.id, 'dataset_id': u.dataset_id, 'path': u.path, 'size': u.size, 'offset': u.offset, 'sha256': u.sha256, 'completed': bool(u.file_id), 'file_id': u.file_id}
@@ -467,6 +495,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     @app.patch('/api/v1/uploads/{identifier}')
     async def append_upload(identifier: str, request: Request, upload_offset: int = Header(..., ge=0),
                             principal: Principal = Depends(require('write'))):
+        guard_legacy()
         chunk = bytearray()
         async for data in request.stream():
             if len(chunk) + len(data) > max_chunk:
@@ -475,6 +504,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return await run_in_threadpool(write_chunk, identifier, upload_offset, chunk)
 
     def complete_upload_record(identifier: str, principal: Principal, request: Request | None) -> dict[str, Any]:
+        guard_legacy()
         with sessions() as s:
             get_upload(s, identifier)
         with upload_lock(root, identifier), sessions.begin() as s:
@@ -521,6 +551,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         return payload
 
     @app.get('/api/datasets/{identifier}/versions')
+    @app.get('/api/v1/datasets/{identifier}/revisions')
     def versions(identifier: str):
         with sessions() as s:
             d = get_dataset_row(s, identifier)
@@ -545,7 +576,41 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             stmt = select(File).join(VersionFile, VersionFile.file_id == File.id).where(VersionFile.version_id == v.id)
             return {'items': [file_json(f) for f in s.scalars(stmt.order_by(File.path).offset((page - 1) * page_size).limit(page_size))], 'total': v.file_count, 'page': page, 'page_size': page_size}
 
+    @app.get('/api/v1/datasets/{identifier}/snapshot')
+    def snapshot(identifier: str, revision: str = '', directory: str | None = None, prefix: str = '',
+                 file_id: str = '', q: str = '', page: int = Query(1, ge=1), page_size: int = Query(100, ge=1, le=200)):
+        with sessions() as s:
+            d = get_dataset_row(s, identifier)
+            revision = revision or d.version
+            v = s.scalar(select(Version).where(Version.dataset_id == d.id, Version.version == revision))
+            if not v:
+                if revision == d.version == '0':
+                    return dict(items=[], folders=[], total=0, revision='0', page=page, page_size=page_size)
+                raise HTTPException(404, 'Version not found')
+            stmt = select(File).join(VersionFile).where(VersionFile.version_id == v.id)
+            if prefix:
+                stmt = stmt.where(File.path.startswith(prefix, autoescape=True))
+            if file_id:
+                stmt = stmt.where(File.id == file_id)
+            if q:
+                stmt = stmt.where(File.path.icontains(q, autoescape=True))
+            folders = []
+            if directory is not None:
+                directory = directory.rstrip('/') + '/' if directory else ''
+                stmt = stmt.where(File.path.startswith(directory, autoescape=True))
+                tail = func.substr(File.path, len(directory) + 1)
+                folder = (func.split_part(tail, '/', 1) if engine.dialect.name == 'postgresql'
+                          else func.substr(tail, 1, func.instr(tail, '/') - 1))
+                folders = sorted(s.scalars(stmt.with_only_columns(folder, maintain_column_froms=True)
+                                           .where(tail.contains('/')).distinct()))
+                stmt = stmt.where(~tail.contains('/'))
+            total = s.scalar(select(func.count()).select_from(stmt.subquery()))
+            files = s.scalars(stmt.order_by(File.path).offset((page - 1) * page_size).limit(page_size))
+            return dict(items=[file_json(f) for f in files], folders=folders, total=total,
+                        revision=v.version, page=page, page_size=page_size)
+
     def commit_version_record(identifier: str, body: VersionInput, principal: Principal, request: Request | None) -> dict:
+        guard_legacy()
         with sessions.begin() as s:
             d = get_dataset_row(s, identifier)
             # Row lock serializes version numbers and freezes the file membership boundary.
@@ -583,9 +648,9 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
                 'datasets': '/api/v1/datasets',
                 'dataset': '/api/v1/datasets/{identifier}',
                 'files': '/api/v1/datasets/{identifier}/files',
-                'begin_upload': '/api/v1/uploads',
-                'upload_status': '/api/v1/uploads/{upload_id}',
-                'complete_upload': '/api/v1/uploads/{upload_id}/complete',
+                'batches': '/api/v1/datasets/{identifier}/batches',
+                'snapshot': '/api/v1/datasets/{identifier}/snapshot',
+                'search': '/api/v1/search',
                 'download': '/api/v1/files/{file_id}/download',
                 'tokens': '/api/v1/tokens',
                 'audit_logs': '/api/v1/audit-logs',
@@ -666,7 +731,7 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     def audit_json(entry: AuditLog) -> dict:
         return {key: getattr(entry, key) for key in (
             'id', 'occurred_at', 'token_id', 'actor', 'action', 'dataset_id', 'file_id',
-            'upload_id', 'bytes', 'status_code', 'client_ip', 'user_agent', 'detail')}
+            'upload_id', 'bytes', 'status_code', 'client_ip', 'user_agent', 'request_id', 'detail')}
 
     @app.get('/api/v1/audit-logs')
     def audit_logs(action: str = '', token_id: str = '', dataset_id: str = '', file_id: str = '',
@@ -693,42 +758,47 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
     # protection at the complete mounted ASGI transport boundary.
     @mcp.tool(name='search_datasets')
     def tool_search(q: str = '', category: str = '', tag: str = '', page: int = 1, page_size: int = 24) -> dict[str, Any]:
+        tool_actor('read')
         if page < 1 or not 1 <= page_size <= 100:
             raise ValueError('Invalid pagination')
         return search_datasets(q, category, tag, '', 'updated', page, page_size)
 
     @mcp.tool(name='get_dataset')
     def tool_get(identifier: str) -> dict[str, Any]:
+        tool_actor('read')
         return get_dataset(identifier)
 
     @mcp.tool(name='list_files')
     def tool_files(identifier: str, prefix: str = '', q: str = '', page: int = 1, page_size: int = 50) -> dict[str, Any]:
+        tool_actor('read')
         if page < 1 or not 1 <= page_size <= 200:
             raise ValueError('Invalid pagination')
         return list_files(identifier, prefix, q, page, page_size)
 
     @mcp.tool(name='create_dataset')
     def tool_create(dataset: DatasetInput) -> dict[str, Any]:
-        return create_dataset_record(dataset, mcp_service, None)
+        return create_dataset_record(dataset, tool_actor('write'), None)
 
     @mcp.tool(name='begin_upload')
     def tool_begin(upload: UploadInput) -> dict[str, Any]:
-        return begin_upload_record(upload, mcp_service, None)
+        return begin_upload_record(upload, tool_actor('write'), None)
 
     @mcp.tool(name='get_upload_status')
     def tool_status(identifier: str) -> dict[str, Any]:
+        tool_actor('write')
         return fetch_upload_status(identifier)
 
     @mcp.tool(name='complete_upload')
     def tool_complete(identifier: str) -> dict[str, Any]:
-        return complete_upload_record(identifier, mcp_service, None)
+        return complete_upload_record(identifier, tool_actor('write'), None)
 
     @mcp.tool(name='commit_version')
     def tool_commit(identifier: str, message: str = '') -> dict[str, Any]:
-        return commit_version_record(identifier, VersionInput(message=message), mcp_service, None)
+        return commit_version_record(identifier, VersionInput(message=message), tool_actor('write'), None)
 
     @mcp.tool(name='get_download_url')
     def tool_download(identifier: str) -> dict[str, Any]:
+        tool_actor('read')
         f, _ = resolve_file(identifier)
         return {'url': f'{base_url}/api/files/{f.id}/download', **file_json(f)}
 
@@ -739,9 +809,12 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
         if assets.is_dir():
             app.mount('/assets', StaticFiles(directory=assets), name='assets')
 
+        @app.get('/guide', include_in_schema=False)
         @app.get('/api-guide', include_in_schema=False)
         def api_guide():
-            guide = dist / 'api-guide.html'
+            guide = dist / 'guide.html'
+            if not guide.is_file():
+                guide = dist / 'api-guide.html'
             if not guide.is_file():
                 raise HTTPException(404)
             return FileResponse(guide)
