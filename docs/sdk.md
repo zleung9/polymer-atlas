@@ -1,6 +1,6 @@
-# Polymer Atlas Python 客户端
+# Polymer Atlas 2.0 Python 客户端
 
-客户端在研究人员的电脑或计算节点上运行。网页和本地智能助手调用同一套应用程序编程接口（API）。平台不运行智能助手。下列示例适用于已启用批次接口的 2.0 服务。数据集标识可以使用编号或短名（slug），例如 `22-polybench26`。客户端不划分训练集或测试集。
+客户端在研究人员的电脑或计算节点上运行。网页和本地智能助手调用同一套应用程序编程接口（API）。正式版服务地址为 `http://10.26.15.53:18803`，客户端自动添加 `/api/v1` 前缀。旧版已下架，请更新脚本、计算任务和本地助手中的 `ATLAS_URL`。数据集标识可以使用编号或短名（slug），例如 `22-polybench26`。客户端不划分训练集或测试集。
 
 ## 安装与登录
 
@@ -8,10 +8,12 @@
 
 ```bash
 python -m pip install './sdk[pandas]'
-export ATLAS_URL='http://10.26.15.53:18802'
+export ATLAS_URL='http://10.26.15.53:18803'
 ```
 
-上面的明文地址仅用于受信内网，跨网络访问应使用加密站点或安全隧道。进入网页，用学校邮箱验证登录，创建个人访问令牌。下载只需 `read`，创建和更新数据集还需 `write`。账号没有写入权限时联系管理员授权，再创建包含该权限的令牌。明文仅在创建时显示一次。
+1. 仅在可信内网操作，当前连接未加密。[注册临时账号](http://10.26.15.53:18803/register)时用厦大邮箱作为用户名，保存仅显示一次的平台登录码。平台不发送验证邮件，请勿输入学校密码。已有账号可用邮箱和登录码[登录网页](http://10.26.15.53:18803/login)。
+2. 在[个人账号页](http://10.26.15.53:18803/account)创建个人访问令牌，明文仅显示一次。下载只需 `read`，创建和更新数据集还需 `write`。请先联系管理员授权，再创建含写权限的令牌。已有只读令牌不会自动扩权。
+3. 运行下例检查账号和目录访问权限。提示输入凭据时使用个人访问令牌。平台登录码仅供网页登录。
 
 ```python
 from polymer_atlas import AtlasClient
@@ -44,17 +46,22 @@ with AtlasClient.login() as c:
 
 ## 从零开始，连续提交两个版本
 
-下例会向当前地址写入合成数据，仅在测试环境执行。每次完整运行生成新的短名。实际计算任务应保存自己的固定短名、每次运行的幂等键和批次编号。若网络中断，只重试原批次。
+下例会创建合成数据，仅在[隔离测试环境](../deploy/V2.md)执行。请通过密钥管理工具分别向 `ATLAS_TEST_URL` 和 `ATLAS_TEST_TOKEN` 注入测试站点根地址和测试账号的读写令牌。以下三个示例在同一 Python 会话中运行，共用 `test_url`、`test_token` 和 `slug`。每次完整运行生成新的短名。实际计算任务应保存自己的固定短名、每次运行的幂等键和批次编号。若网络中断，只重试原批次。
 
 ```python
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 from polymer_atlas import AtlasClient
 
+test_url = os.environ["ATLAS_TEST_URL"].strip().rstrip("/")
+test_token = os.environ["ATLAS_TEST_TOKEN"].strip()
+if not test_url or not test_token or test_url.startswith("http://10.26.15.53:18803"):
+    raise ValueError("请指定隔离测试站点和测试令牌")
 slug = "demo-tg-" + uuid4().hex[:12]
 print(slug)
-with AtlasClient.login() as c, TemporaryDirectory() as tmp:
+with AtlasClient.login(test_url, test_token) as c, TemporaryDirectory() as tmp:
     c.create_dataset(slug, "Tg 客户端示例", tags=["synthetic"])
     for run in (1, 2):
         key = f"run-{run}"
@@ -98,7 +105,7 @@ with AtlasClient.login() as c, TemporaryDirectory() as tmp:
 ```python
 from polymer_atlas import AtlasClient
 
-with AtlasClient.login() as c:
+with AtlasClient.login(test_url, test_token) as c:
     diff = c.compare_revisions(slug, base="1", target="2")
     print(diff["added"], diff["removed"], diff["bytes_delta"])
     for field in diff["fields"]:
@@ -115,13 +122,13 @@ with AtlasClient.login() as c:
 
 客户端每次新下载会生成一个随机的 `X-Atlas-Download-ID`。断点重试时，从新版临时文件名复用该编号，审计记录在 `detail.download_id` 中。该值只用于关联传输，不能替代身份认证。每次请求仍有独立的 `request_id`。旧版临时文件可继续恢复，但没有可跨请求复用的编号。
 
-继续使用上例生成的 `slug`，也可以将它设为已有数据集的短名。先通过 `list_subsets` 确认表格子集的 `id`。下例将合成数据下载到当前工作目录。
+下例读取测试站点中的 `Tg` 子集，并将合成数据下载到当前工作目录。读取正式数据时，使用本页开头的 `AtlasClient.login()`，选择实际数据集的短名和已发布版本，再按 `list_subsets` 返回的子集编号、表格字段和文件路径调整示例。
 
 ```python
 from pathlib import Path
 from polymer_atlas import AtlasClient
 
-with AtlasClient.login() as c:
+with AtlasClient.login(test_url, test_token) as c:
     print(c.list_subsets(slug, revision="2")["items"])
     rows = c.load_dataset(slug, subset="Tg", revision="2", streaming=True, page_size=100)
     for row in rows:

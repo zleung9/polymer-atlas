@@ -1,4 +1,4 @@
-"""Exercise the deployed HTTP+MCP service with an explicitly named disposable dataset.
+"""Legacy 1.0 only. Create a disposable dataset on an isolated test instance.
 
 Reads token from ATLAS_TOKEN or ignored local env file. Writes artifact IDs for a
 separate, precisely scoped operator cleanup; never deletes existing lab data.
@@ -29,13 +29,17 @@ async def main(a):
         token=values['API_TOKEN']
     if not token:
         raise SystemExit('Missing token')
-    base=a.url.rstrip('/')
+    base=a.legacy_url.rstrip('/')
     headers={'Authorization':'Bearer '+token}
     record={'slug':'deployment-smoke-'+uuid.uuid4().hex,'checks':[]}
     output=Path(a.record)
     def save():
         output.write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n')
     async with httpx.AsyncClient(base_url=base,timeout=120) as c:
+        info = await c.get('/api/v1')
+        info.raise_for_status()
+        if 'batches' in info.json()['links']:
+            raise SystemExit('Legacy smoke test is disabled on batch-based Atlas instances')
         assert (await c.get('/api/health')).json()['database']=='ok'
         assert (await c.post('/api/datasets',json={'slug':'blocked','name':'blocked'})).status_code==401
         assert (await c.post('/mcp/',json={})).status_code==401
@@ -60,11 +64,11 @@ async def main(a):
                 record.update({'file_id':f['id'],'sha256':digest,'size':len(content)});save()
                 download=await tool(s,'get_download_url',{'identifier':f['id']})
                 assert download['url']==base+'/api/files/'+f['id']+'/download'
-                x=await c.get(download['url']);x.raise_for_status();assert x.content==content
+                x=await c.get(download['url'],headers=headers);x.raise_for_status();assert x.content==content
                 preview=await c.get('/api/files/'+f['id']+'/preview');preview.raise_for_status();assert preview.json()['columns']==['polymer','temperature','density']
-                partial=await c.get(download['url'],headers={'Range':'bytes=0-16'});assert partial.status_code==206 and partial.content==content[:17]
+                partial=await c.get(download['url'],headers={**headers,'Range':'bytes=0-16'});assert partial.status_code==206 and partial.content==content[:17]
                 version=await tool(s,'commit_version',{'identifier':d['id'],'message':'MCP integration smoke test'})
-                record['version']=version['version'];assert version['file_count']==1
+                record['version']=version['version'];assert version['version']=='1' and version['file_count']==1
                 v=await c.get('/api/datasets/'+d['id']+'/versions/'+version['version']+'/files');v.raise_for_status();assert v.json()['items'][0]['id']==f['id']
                 record['checks'].extend(['official MCP create/upload/complete/version/download roundtrip','SHA-256 verified','semicolon CSV preview bounded','range download206','historical version file membership'])
                 save()
@@ -72,5 +76,13 @@ async def main(a):
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--url',default='http://10.26.15.53:18802');p.add_argument('--env-file');p.add_argument('--record',required=True)
-    asyncio.run(main(p.parse_args()))
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--legacy-url', required=True, help='Root URL of an isolated legacy 1.0 test instance')
+    p.add_argument('--env-file')
+    p.add_argument('--record', required=True)
+    args = p.parse_args()
+    if not __debug__:
+        p.error('Run without Python optimization so the smoke checks are active')
+    if httpx.URL(args.legacy_url).port == 18803:
+        p.error('Refusing to run a write test on the production port')
+    asyncio.run(main(args))

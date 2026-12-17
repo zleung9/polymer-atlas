@@ -1,10 +1,12 @@
-# 首次部署与数据导入验收
+# 1.0 首次部署与数据导入验收（历史记录）
+
+正式站点已切换为 [Polymer Atlas 2.0](http://10.26.15.53:18803/dataset)。当前配置与验收见 [2.0 部署记录](V2.md)。
 
 日期：2026-11-09，时间按 UTC+08:00 记录。
 
 ## 部署结果
 
-- 网站：<http://10.26.15.53:18802/dataset>。
+- 旧版端口 18802 已下架。
 - 服务器：CPU75；ARM64 容器，Python 3.12；应用与 PostgreSQL 17 通过 Docker Compose 运行。
 - MCP（Model Context Protocol，模型上下文协议）采用官方 SDK（Software Development Kit，软件开发工具包）的 Streamable HTTP 传输，端点为 `/mcp/`。
 - 无主动采集、目录监听或自动抓取任务。

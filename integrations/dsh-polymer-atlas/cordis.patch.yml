@@ -4,7 +4,7 @@
       config:
         serverName: polymer-atlas
         transport: streamable-http
-        url: http://10.26.15.53:18802/mcp/
+        url: http://10.26.15.53:18803/mcp/
         headers:
           Authorization: !!js >-
             'Bearer ' + JSON.parse(process.getBuiltinModule('node:fs').readFileSync(process.getBuiltinModule('node:path').join(process.env.DSH_HOME || process.env.HOME + '/.dsh', 'secrets/polymer-atlas.json'), 'utf8')).token

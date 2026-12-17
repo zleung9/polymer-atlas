@@ -1,6 +1,8 @@
-# Polymer Atlas 加密入口部署与验收
+# Polymer Atlas 2.0 可选加密入口部署与验收
 
-本配置为容器化 2.0 服务提供传输层安全协议（TLS）入口。只有主机名、证书信任链、外部访问和邮件投递均通过验收，才适合向成员开放邮箱登录。[身份配置](identity.md)列出了邮件服务参数。
+当前[正式服务](http://10.26.15.53:18803/dataset)仅供可信内网使用，采用 `ATLAS_AUTH_MODE=temporary`，尚未启用传输层安全协议（TLS）或邮件投递。本文的 `18804` 仅用于将来部署加密入口的示例。日常维护请使用[正式部署说明](../deploy/V2.md)。
+
+启用加密与切换登录模式是两项独立变更。启用邮箱验证前，主机名、证书信任链、成员网络访问和邮件投递均需通过验收。[身份配置](identity.md)列出了邮件服务参数。
 
 ## 入口边界
 
@@ -35,7 +37,7 @@ python3 scripts/verify_tls.py isolated
 | `ATLAS_TLS_UID` 和 `ATLAS_TLS_GID` | 密钥属主的用户编号和组编号。不能使用 0 |
 | `ATLAS_NGINX_IMAGE` | 默认 `nginx:alpine`。可替换为已验证并固定摘要的官方 Nginx 镜像 |
 
-以下命令以试运行项目 `atlas-candidate` 为例，环境文件和 Compose 项目名必须对应原服务。若在部署目录单独存放配置，把基础文件、覆盖文件和代理配置放在同一目录，按实际路径调整。预检仅使用 `config --quiet`，避免把展开后的密码输出到终端。
+以下命令使用正式服务的内部项目名 `atlas-candidate`，示例路径相对仓库根目录。实际在 `~/polymer-atlas-v2/candidate` 操作时，沿用现有私有环境文件、镜像名和卷，按该目录中的实际文件名调整路径。代理配置须与基础配置位于同一目录。显式传入 `-f` 后不会自动加载 `compose.override.yaml`，请在私有环境文件中明确保留 `ATLAS_AUTH_MODE=temporary`。预检仅使用 `config --quiet`，避免把展开后的密码输出到终端。
 
 ```bash
 python3 scripts/verify_tls.py preflight --origin https://10.26.15.53:18804 --cert-dir /etc/polymer-atlas/tls
@@ -46,13 +48,13 @@ docker compose -p atlas-candidate --env-file .env -f deploy/compose.v2.yml -f de
 
 ## 切换和验收
 
-维护窗口开始前，记录当前镜像、映射端口及私有环境配置，先备份数据库。下面的操作会重建应用容器并停止原明文入口。未准备好证书及邮件中继时，先保持试运行配置。
+仅在决定启用加密入口并完成证书预检后执行。维护窗口开始前，记录当前镜像、映射端口及私有环境配置，先备份数据库。下面的操作会重建应用容器并停止现有明文入口。切换后同步更新网页、Python 和本地助手的地址。
 
 ```bash
 docker compose -p atlas-candidate --env-file .env -f deploy/compose.v2.yml -f deploy/compose.tls.yml up -d --wait --force-recreate --no-deps app tls
 python3 scripts/verify_tls.py probe --origin https://10.26.15.53:18804
 ```
 
-在成员所用网络执行 `probe`。首次需要等待代理开始监听。若使用校内证书链，可按预检附加 `--ca-file`。另用浏览器检查无证书警告，确认原明文端口不再开放、登录链接为同一来源、会话只经加密连接发送。按[登录流程](identity.md)验收真实投递、账号归属、撤销与审计。未经验证不开放正式写入。
+在成员所用网络执行 `probe`。首次需要等待代理开始监听。若使用校内证书链，可按预检附加 `--ca-file`。另用浏览器检查无证书警告，确认原明文端口不再开放、会话只经加密连接发送。复核临时账号登录、令牌和下载审计。若另行切换到邮箱验证模式，再按[登录流程](identity.md)验收真实投递、链接同源、账号归属与撤销。
 
-更新证书后，先重新执行 `preflight`，再重启同一项目的 `tls` 服务，最后重新执行 `probe`。如需回退，停止 `tls`，恢复原环境文件并仅用基础配置重建 `app`。恢复未加密试运行时须禁用登录，保持浏览权限边界。不要清除数据库卷或网络数据卷。
+更新证书后，先重新执行 `preflight`，再重启同一项目的 `tls` 服务，最后重新执行 `probe`。如需回退本次加密变更，停止 `tls`，恢复切换前的私有配置，在原项目中用原配置重建 `app`。核实端口 `18803` 仅对可信内网开放，认证状态为 `mode=temporary`、`ready=true`。禁止在明文站点启用邮箱验证。保留独立数据库和网络卷，不要覆盖恢复正式库。

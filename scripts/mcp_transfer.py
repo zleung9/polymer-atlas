@@ -1,6 +1,7 @@
 """Local MCP client: metadata/tools over MCP, file bytes over authenticated HTTP.
 
 Requires backend/requirements.txt. Token is read only from ATLAS_TOKEN.
+Single-file uploads automatically publish one validated version.
 Never sends an arbitrary local path for the remote server to open.
 """
 import argparse
@@ -40,6 +41,27 @@ def same_origin(url, base):
     return url
 
 
+async def published_version(client, base, dataset_id, upload_id, file):
+    # The upload ID is the single-file batch ID. The dataset's latest revision
+    # may have advanced since this batch was published, especially on resume.
+    response = await client.get(f'{base}/api/v1/batches/{upload_id}')
+    response.raise_for_status()
+    batch = response.json()
+    version = batch.get('version')
+    if (batch.get('id') != upload_id or batch.get('dataset_id') != dataset_id
+            or batch.get('state') != 'published' or not version or version == '0'
+            or len(batch['files']) != 1 or batch['files'][0]['file_id'] != file['id']):
+        raise RuntimeError('Could not confirm publication of this single-file batch')
+    response = await client.get(f'{base}/api/v1/datasets/{dataset_id}/snapshot',
+                                params={'revision': version, 'file_id': file['id']})
+    response.raise_for_status()
+    snapshot = response.json()
+    if (snapshot.get('revision') != version or len(snapshot['items']) != 1
+            or any(snapshot['items'][0].get(k) != file[k] for k in ('id', 'path', 'size', 'sha256'))):
+        raise RuntimeError('Uploaded file does not match the published version manifest')
+    return version
+
+
 async def run(args):
     token = os.environ.get('ATLAS_TOKEN')
     if not token:
@@ -60,15 +82,18 @@ async def run(args):
                     raise SystemExit('Upload input must be a regular file')
                 digest = await asyncio.to_thread(checksum, file)
                 size = file.stat().st_size
+                path = args.remote_path or file.name
                 dataset = await call(session, 'get_dataset', {'identifier': args.dataset})
                 if args.resume_id:
                     upload = await call(session, 'get_upload_status', {'identifier': args.resume_id})
-                    if upload.get('dataset_id') != dataset['id'] or upload.get('size') != size or upload.get('path') != (args.remote_path or file.name) or upload.get('sha256') != digest:
-                        raise RuntimeError('Resume session does not match this dataset, path, size and checksum')
                 else:
-                    upload = await call(session, 'begin_upload', {'upload': {'dataset_id': dataset['id'], 'path': args.remote_path or file.name, 'size': size, 'sha256': digest}})
+                    upload = await call(session, 'begin_upload', {'upload': {'dataset_id': dataset['id'], 'path': path, 'size': size, 'sha256': digest}})
+                if (upload.get('dataset_id') != dataset['id'] or upload.get('size') != size
+                        or upload.get('path') != path or upload.get('sha256') != digest
+                        or not 0 <= upload['offset'] <= size):
+                    raise RuntimeError('Upload session does not match this dataset, path, size and checksum')
                 print(json.dumps({'upload_id': upload['id'], 'offset': upload['offset']}, ensure_ascii=False), flush=True)
-                transfer_url = same_origin(upload.get('upload_url') or base + '/api/uploads/' + upload['id'], base)
+                transfer_url = same_origin(upload.get('upload_url') or base + '/api/v1/uploads/' + upload['id'], base)
                 async with httpx.AsyncClient(headers=headers, timeout=120) as client:
                     with file.open('rb') as f:
                         offset = upload['offset']
@@ -77,12 +102,14 @@ async def run(args):
                             response = await client.patch(transfer_url, content=chunk, headers={'Upload-Offset': str(offset), 'Content-Type': 'application/octet-stream'})
                             response.raise_for_status()
                             offset = response.json()['offset']
-                result = await call(session, 'complete_upload', {'identifier': upload['id']})
-                if result.get('sha256') != digest:
-                    raise RuntimeError('Completed upload returned a different checksum')
-                if args.commit:
-                    version = await call(session, 'commit_version', {'identifier': dataset['id'], 'message': args.commit})
-                    result = {'file': result, 'version': version}
+                            if offset != f.tell():
+                                raise RuntimeError('Server acknowledged an unexpected upload offset')
+                    if offset != size:
+                        raise RuntimeError('Local file size changed during upload')
+                    result = await call(session, 'complete_upload', {'identifier': upload['id']})
+                    if (result.get('sha256'), result.get('size'), result.get('path')) != (digest, size, path):
+                        raise RuntimeError('Completed upload returned a different checksum, size or path')
+                    result['version'] = await published_version(client, base, dataset['id'], upload['id'], result)
             elif args.command == 'download':
                 result = await call(session, 'get_download_url', {'identifier': args.file_id})
                 url = same_origin(result['url'], base)
@@ -107,13 +134,22 @@ async def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--url', default=os.getenv('ATLAS_URL', 'http://10.26.15.53:18802'))
+    parser.add_argument('--url', default=os.getenv('ATLAS_URL', 'http://10.26.15.53:18803'))
     sub = parser.add_subparsers(dest='command', required=True)
     search = sub.add_parser('search'); search.add_argument('query', nargs='?', default='')
     create = sub.add_parser('create'); create.add_argument('metadata', help='JSON dataset metadata')
-    upload = sub.add_parser('upload'); upload.add_argument('--dataset', required=True); upload.add_argument('--file', required=True); upload.add_argument('--remote-path'); upload.add_argument('--resume-id'); upload.add_argument('--commit', help='Commit a version after upload with this message')
+    upload = sub.add_parser('upload', help='Validate and automatically publish one file')
+    upload.add_argument('--dataset', required=True)
+    upload.add_argument('--file', required=True)
+    upload.add_argument('--remote-path')
+    upload.add_argument('--resume-id')
+    upload.add_argument('--commit', help=argparse.SUPPRESS)
     download = sub.add_parser('download'); download.add_argument('--file-id', required=True); download.add_argument('--output', required=True)
-    asyncio.run(run(parser.parse_args()))
+    args = parser.parse_args()
+    if args.command == 'upload' and args.commit is not None:
+        parser.error('--commit is unsupported. Omit it for automatic publication or use the Python SDK '
+                     'batch.publish(message=...) for a custom version message. No upload was started.')
+    asyncio.run(run(args))
 
 
 if __name__ == '__main__':
