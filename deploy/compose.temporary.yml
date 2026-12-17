@@ -1,0 +1,5 @@
+# Optional intranet override. Only apply to a trusted network deployment.
+services:
+  app:
+    environment:
+      ATLAS_AUTH_MODE: ${ATLAS_AUTH_MODE:-temporary}

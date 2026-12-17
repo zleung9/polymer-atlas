@@ -1,0 +1,89 @@
+.account-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.account-actions a.btn {
+  color: var(--green);
+  border-color: #a8c7b9;
+}
+.account-actions a.btn:hover {
+  background: var(--accent);
+}
+.temporary-auth label .dim {
+  font-weight: 400;
+  font-size: 12px;
+}
+.temporary-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #fff7e9;
+  color: #81521f;
+  font-size: 13px;
+}
+.temporary-notice svg {
+  margin-top: 3px;
+}
+.auth-switch {
+  text-align: center;
+}
+.auth-switch .text-btn {
+  margin-left: 4px;
+  font-weight: 600;
+  min-height: 32px;
+}
+.atlas-dialog:has(.login-code) header .icon {
+  display: none;
+}
+.code-box {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  background: var(--accent);
+  border: 1px solid #d3e6dc;
+  border-radius: 12px;
+  padding: 12px 6px;
+  text-align: center;
+}
+.login-code .field {
+  padding: 7px 0;
+  border: 0;
+  color: var(--green);
+  background: transparent;
+  text-align: center;
+  font:
+    600 clamp(12px, 4.2vw, 19px) ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  user-select: all;
+}
+.temporary-auth .btn.primary,
+.login-code .btn.primary {
+  width: 100%;
+  min-height: 44px;
+  font-size: 14px;
+}
+.account-id {
+  margin-block: 6px;
+}
+.account-id code {
+  color: var(--ink);
+  user-select: all;
+}
+@media (max-width: 410px) {
+  .account-actions .btn svg {
+    display: none;
+  }
+  .account-actions {
+    gap: 6px;
+  }
+  .top .account-actions .btn {
+    min-height: 38px;
+    padding-inline: 10px;
+  }
+}

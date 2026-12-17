@@ -9,19 +9,37 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Check, Copy, KeyRound, LogOut, Mail, UserRound } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  KeyRound,
+  LogOut,
+  Mail,
+  ShieldAlert,
+  UserRound,
+  UserRoundPlus,
+} from 'lucide-react';
 import { apiCall, ApiError, date, useApi } from './api';
 import { esc, Modal, State } from './shared';
+import './temp-account.css';
 
 interface User {
   email: string;
   scopes: string[];
+  temporary?: boolean;
+  account_id?: string;
 }
 interface LoginStatus {
   ready: boolean;
+  mode?: string;
   domains: string[];
   message: string;
 }
+interface IssuedCode {
+  email: string;
+  login_code: string;
+}
+type AuthView = 'login' | 'register';
 interface Token {
   id: string;
   name: string;
@@ -36,6 +54,7 @@ const auth = '/api/v1/auth';
 const Session = createContext<{
   user?: User;
   loading: boolean;
+  canRegister?: boolean;
   login: () => void;
   logout: () => Promise<void>;
 }>({ loading: true, login: () => {}, logout: async () => {} });
@@ -51,7 +70,9 @@ let initialLink = readLink();
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User>();
   const [loading, setLoading] = useState(true);
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState<AuthView>();
+  // Keep the one-time display outside the session subtree that /me refreshes on focus.
+  const [issued, setIssued] = useState<IssuedCode>();
   const [link, setLink] = useState(initialLink);
   const [challenge, newChallenge] = useState(0);
   const [generation, newSession] = useState(0);
@@ -59,6 +80,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const pending = useRef<AbortController | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const authRoute = location.pathname === '/login' || location.pathname === '/register';
+  const status = useApi<LoginStatus>(!user || authRoute || show ? auth + '/status' : null);
+  const canRegister = status.data?.mode === 'temporary' && status.data.ready;
   const [failure, setFailure] = useState('');
   useEffect(() => {
     initialLink = '';
@@ -84,7 +108,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     const changed = () => {
       setUser(undefined);
-      setShow(false);
+      setShow(undefined);
       setLink('');
       newSession((n) => n + 1);
       void refresh();
@@ -101,7 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
     };
     void refresh();
-    const open = () => setShow(true);
+    const open = () => setShow('login');
     window.addEventListener('atlas-login', open);
     window.addEventListener('hashchange', hash);
     window.addEventListener('focus', refresh);
@@ -118,10 +142,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   function close(success = false) {
-    setShow(false);
+    setShow(undefined);
     setLink('');
-    if (location.pathname === '/login')
-      navigate(success ? '/account' : '/dataset', { replace: true });
+    if (authRoute) navigate(success ? '/account' : '/dataset', { replace: true });
   }
   async function logout() {
     try {
@@ -135,53 +158,92 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     navigate('/dataset', { replace: true });
   }
   return (
-    <Session.Provider value={{ user, loading, login: () => setShow(true), logout }}>
-      <Fragment key={`${generation}:${user?.email || ''}:${user?.scopes.join(',') || ''}`}>
+    <Session.Provider value={{ user, loading, canRegister, login: () => setShow('login'), logout }}>
+      <Fragment
+        key={`${generation}:${user?.account_id || user?.email || ''}:${user?.scopes.join(',') || ''}`}
+      >
         {children}
       </Fragment>
-      {!loading && (show || location.pathname === '/login') && (
-        <Login
-          key={challenge}
-          link={link}
-          initialError={failure}
-          close={() => close()}
-          done={(u) => {
-            pending.current?.abort();
-            newSession((n) => n + 1);
-            setUser(u);
-            channel.current?.postMessage('refresh');
-            setFailure('');
-            close(true);
+      {issued ? (
+        <LoginCode
+          issued={issued}
+          saved={() => {
+            setIssued(undefined);
+            navigate('/account', { replace: authRoute });
           }}
         />
+      ) : (
+        !loading &&
+        (show || authRoute) && (
+          <Login
+            key={challenge}
+            link={link}
+            status={status}
+            register={authRoute ? location.pathname === '/register' : show === 'register'}
+            switchView={(view) =>
+              authRoute ? navigate('/' + view, { replace: true }) : setShow(view)
+            }
+            initialError={failure}
+            close={() => close()}
+            done={(u, code) => {
+              pending.current?.abort();
+              newSession((n) => n + 1);
+              setUser(u);
+              channel.current?.postMessage('refresh');
+              setFailure('');
+              if (code) {
+                setShow(undefined);
+                setLink('');
+                setIssued({ email: u.email, login_code: code });
+              } else close(true);
+            }}
+          />
+        )
       )}
     </Session.Provider>
   );
 }
 export function AccountButton() {
-  const { user, loading, login } = useSession();
+  const { user, loading, login, canRegister } = useSession();
   return user ? (
     <Link className="btn account-link" title={user.email} to="/account">
       <UserRound size={16} />
       <span>{user.email.split('@')[0]}</span>
     </Link>
   ) : (
-    <button onClick={login} disabled={loading} className="btn primary">
-      <UserRound size={16} />
-      登录
-    </button>
+    <div className="account-actions">
+      {!loading && canRegister && (
+        <Link className="btn" to="/register">
+          <UserRoundPlus size={16} />
+          注册
+        </Link>
+      )}
+      <button onClick={login} disabled={loading} className="btn primary">
+        <UserRound size={16} />
+        登录
+      </button>
+    </div>
   );
+}
+type AuthDone = (user: User, code?: string) => void;
+interface AuthProps {
+  register: boolean;
+  switchView: (view: AuthView) => void;
+  close: () => void;
+  done: AuthDone;
 }
 function Login({
   close,
   done,
   link,
   initialError,
-}: {
-  close: () => void;
-  done: (u: User) => void;
+  register,
+  switchView,
+  status,
+}: AuthProps & {
   link: string;
   initialError: string;
+  status: ReturnType<typeof useApi<LoginStatus>>;
 }) {
   const [token, setToken] = useState(link);
   const [email, setEmail] = useState('');
@@ -190,7 +252,6 @@ function Login({
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
-  const status = useApi<LoginStatus>(token || sent ? null : auth + '/status');
   const domains = status.data?.domains ?? [];
   const canSend = status.data?.ready === true && domains.length > 0;
   useEffect(() => {
@@ -222,11 +283,11 @@ function Login({
   }
   if (!token && !sent && !canSend) {
     return (
-      <Modal title="登录 Polymer Atlas" close={close}>
+      <Modal title={register ? '注册 Polymer Atlas' : '登录 Polymer Atlas'} close={close}>
         <div className="stack">
           <p className="dim" role="status">
             {status.loading
-              ? '正在检查邮箱登录服务…'
+              ? '正在检查登录服务…'
               : status.data?.message || '暂时无法检查登录服务。你仍可浏览数据目录和部分样本。'}
           </p>
           {!status.loading && (
@@ -242,6 +303,9 @@ function Login({
         </div>
       </Modal>
     );
+  }
+  if (!token && !sent && status.data?.mode === 'temporary') {
+    return <TemporaryAuth {...{ register, switchView, close, done, domains }} />;
   }
   return (
     <Modal title="登录 Polymer Atlas" close={close} locked={busy}>
@@ -323,6 +387,200 @@ function Login({
     </Modal>
   );
 }
+function TemporaryAuth({
+  register,
+  switchView,
+  close,
+  done,
+  domains,
+}: AuthProps & { domains: string[] }) {
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const action = register ? '注册' : '登录';
+  const supported = domains.map((domain) => '@' + domain).join('、');
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    if (!domains.includes(email.toLowerCase().split('@')[1])) {
+      setError(`请使用以 ${supported} 结尾的厦门大学邮箱。`);
+      return;
+    }
+    if (!register && !/^AT-[\w-]{24}$/.test(code)) {
+      setError('请填写注册时保存的完整平台登录码，以 AT- 开头，共 27 个字符。');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      if (register) {
+        const { login_code, ...user } = await apiCall<User & IssuedCode>(
+          auth + '/temporary/register',
+          'POST',
+          { email },
+        );
+        done(user, login_code);
+      } else {
+        done(await apiCall<User>(auth + '/temporary/login', 'POST', { email, login_code: code }));
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : `${action}请求失败，请检查网络连接后重试。`);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal title={`${action} Polymer Atlas`} close={close} locked={busy}>
+      <form className="stack temporary-auth" onSubmit={submit} autoComplete="off">
+        <p>
+          {register
+            ? '注册后将生成平台登录码，仅显示一次。请保存好，供以后登录使用。'
+            : '使用注册时填写的邮箱和保存的平台登录码登录。'}
+        </p>
+        <label>
+          厦门大学邮箱
+          <input
+            className="field"
+            name="email"
+            type="email"
+            required
+            disabled={busy}
+            placeholder={`name@${domains[0]}`}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value.trim());
+              setError('');
+            }}
+          />
+          <span className="dim">支持 {supported}</span>
+        </label>
+        {!register && (
+          <label>
+            平台登录码
+            <input
+              className="field"
+              name="login_code"
+              type="password"
+              required
+              disabled={busy}
+              autoComplete="off"
+              placeholder="AT- 开头的登录码"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.trim());
+                setError('');
+              }}
+            />
+          </label>
+        )}
+        <div className="temporary-notice">
+          <ShieldAlert size={17} aria-hidden="true" />
+          <p>
+            邮箱未验证，仅作用户名，不会发送邮件。
+            <br />
+            内网传输未加密，<strong>请勿使用学校密码。</strong>
+          </p>
+        </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn primary"
+          disabled={busy || !email || (!register && !code)}
+        >
+          {register ? <UserRoundPlus size={17} /> : <KeyRound size={17} />}
+          {busy ? '处理中…' : action}
+        </button>
+        <div className="auth-switch dim">
+          {register ? '已有账号？' : '还没有账号？'}
+          <button
+            type="button"
+            className="text-btn"
+            disabled={busy}
+            onClick={() => {
+              setCode('');
+              setError('');
+              switchView(register ? 'login' : 'register');
+            }}
+          >
+            {register ? '去登录' : '去注册'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function LoginCode({ issued, saved }: { issued: IssuedCode; saved: () => void }) {
+  const field = useRef<HTMLInputElement>(null);
+  const [copy, setCopy] = useState<'ready' | 'copied' | 'manual'>('ready');
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(issued.login_code);
+      setCopy('copied');
+    } catch {
+      field.current?.focus();
+      field.current?.select();
+      setCopy('manual');
+    }
+  }
+  return (
+    <Modal title="请保存平台登录码" locked close={() => {}}>
+      <div className="login-code stack">
+        <p>
+          <strong>{issued.email}</strong> 注册成功。以后登录时，请使用此邮箱和下方的平台登录码。
+        </p>
+        <div className="code-box">
+          <input
+            className="field"
+            ref={field}
+            aria-label="平台登录码"
+            readOnly
+            autoComplete="off"
+            spellCheck={false}
+            value={issued.login_code}
+            onFocus={(e) => e.currentTarget.select()}
+            onClick={(e) => e.currentTarget.select()}
+          />
+          <button type="button" className="btn copy-code" onClick={copyCode}>
+            {copy === 'copied' ? <Check size={16} /> : <Copy size={16} />}
+            {copy === 'copied' ? '已复制' : '复制登录码'}
+          </button>
+          <p role="status" className="dim">
+            {copy === 'manual'
+              ? '无法自动复制。已选中登录码，请手动复制。'
+              : '也可以点击登录码全选，手动复制。'}
+          </p>
+        </div>
+        <p className="warn">
+          登录码仅显示一次，关闭后无法再次查看。请保存在密码管理器中，切勿分享。
+        </p>
+        <button type="button" className="btn primary" onClick={saved}>
+          我已保存，进入个人账号
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 export function Account() {
   const { user, loading, login, logout } = useSession();
   const list = useApi<{ items: Token[] }>(user ? auth + '/tokens' : null);
@@ -374,6 +632,14 @@ export function Account() {
         <div>
           <h1>个人账号</h1>
           <p>{user.email}</p>
+          {user.temporary && (
+            <>
+              <p className="account-id dim">
+                账号 ID <code>{user.account_id}</code>
+              </p>
+              <p className="warn">邮箱未验证，仅作用户名。内网传输未加密，请勿使用学校密码。</p>
+            </>
+          )}
         </div>
         <button className="btn" disabled={busy} onClick={() => run(logout)}>
           <LogOut size={16} />

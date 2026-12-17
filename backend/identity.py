@@ -1,4 +1,4 @@
-"""Passwordless institutional accounts and user-bound browser/API credentials."""
+"""Email login and an explicitly enabled, isolated temporary identity provider."""
 import hashlib
 import hmac
 import os
@@ -21,7 +21,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .db import ApiToken, AuditLog, Base, now
+from .db import ApiToken, AuditLog, Base, now, uid
 
 
 LINK_TTL = 600
@@ -40,6 +40,23 @@ class Account(Base):
     @property
     def scopes(self):
         return ['read', 'write'] if self.can_write else ['read']
+
+
+class TemporaryAccount(Base):
+    # Only the opaque account ID is shared with the permission and credential tables.
+    # The claimed address must never be treated as a verified university identity.
+    __tablename__ = 'identity_temporary_accounts'
+    account_id: Mapped[str] = mapped_column(ForeignKey('identity_accounts.email'), primary_key=True)
+    username: Mapped[str] = mapped_column(String(150), unique=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+
+
+def temporary_mode():
+    return os.getenv('ATLAS_AUTH_MODE', 'email') == 'temporary'
+
+
+def is_temporary(account_id):
+    return bool(account_id and re.fullmatch(r'tmp-[0-9a-f]{32}', account_id))
 
 
 class Credential(Base):
@@ -89,6 +106,10 @@ class _PrivateRoute(APIRoute):
 
 class Start(Input):
     email: str = Field(max_length=150)
+
+
+class TemporaryLogin(Start):
+    login_code: str = Field(max_length=128)
 
 
 class Verify(Input):
@@ -151,8 +172,10 @@ def _send_email(recipient: str, link: str, code: str):
     message.set_content(f'请在 10 分钟内打开以下链接登录 Polymer Atlas，或在登录页输入验证码 {code}。\n'
                         f'\n{link}\n\n两种方式仅能使用一次。若非本人操作，请忽略此邮件，不要转发。')
     context = ssl.create_default_context()
-    client = (smtplib.SMTP_SSL(host, port, timeout=10, context=context) if mode == 'ssl'
-              else smtplib.SMTP(host, port, timeout=10))
+    # Avoid a workstation DNS lookup after connecting to a loopback mail sink.
+    local = {'local_hostname': 'localhost'} if host in {'127.0.0.1', '::1'} else {}
+    client = (smtplib.SMTP_SSL(host, port, timeout=10, context=context, **local) if mode == 'ssl'
+              else smtplib.SMTP(host, port, timeout=10, **local))
     with client as smtp:
         if mode == 'starttls':
             smtp.starttls(context=context)
@@ -202,6 +225,11 @@ def _validate(s, token, kind):
     account = s.get(Account, binding.email)
     if not account or token.owner != account.email or not set(token.scopes) <= set(account.scopes):
         raise _denied()
+    if is_temporary(account.email):
+        local = s.get(TemporaryAccount, account.email)
+        if not temporary_mode() or not local or local.username.partition('@')[2] not in _domains():
+            raise _denied()
+        return account.email
     try:
         return _email(account.email)
     except HTTPException:
@@ -209,7 +237,7 @@ def _validate(s, token, kind):
 
 
 def validate_token(s, token) -> str | None:
-    """Validate a bearer credential and return the verified identity, if any."""
+    """Return the account key, which may be a temporary ID or a verified email."""
     return _validate(s, token, 'personal')
 
 
@@ -266,6 +294,9 @@ def register(app, sessions, require, base_url, secret):
     public = urlsplit(base_url)
     secure = public.scheme == 'https'
     cookie = '__Host-atlas_session' if secure else 'atlas_session'
+    if temporary_mode() and not secure:
+        cookie = 'atlas_temporary_session'
+    cookie_path = '/api' if cookie == 'atlas_temporary_session' else '/'
     app.state.identity_cookie = cookie
     app.state.identity_origin = f'{public.scheme}://{public.netloc}'
     app.state.identity_send = _send_email
@@ -296,13 +327,73 @@ def register(app, sessions, require, base_url, secret):
     def status():
         """仅检查邮箱登录配置是否完整，不连接邮件服务器或测试实际投递。"""
         domains = _domains()
+        if temporary_mode():
+            ready = bool(domains and secret.strip() and public.hostname and public.path in ('', '/')
+                         and not public.query and not public.fragment)
+            return {'ready': ready, 'mode': 'temporary', 'domains': domains,
+                    'message': '邮箱仅作用户名，注册不发送邮件。' if ready else unavailable}
         ready = bool(domains) and login_configured() and can_send()
         return {'ready': ready, 'domains': domains, 'message': '邮箱登录配置已就绪。' if ready else unavailable}
+
+    def temporary_request(request, email, operation):
+        _csrf(request)
+        if not temporary_mode() or not status()['ready']:
+            raise HTTPException(403, '临时账号入口未启用')
+        username = _email(email.strip())
+        ip = request.client.host if request.client else 'unknown'
+        timestamp = int(time.time())
+        # Committed independently so unsuccessful attempts still count against the limits.
+        with sessions.begin() as s:
+            s.execute(delete(Limit).where(Limit.until <= timestamp))
+            _limit(s, keyed(f'tmp:{operation}:ip:{ip}'), timestamp, 600, 30 if operation == 'register' else 120)
+            _limit(s, keyed(f'tmp:{operation}:user:{username}'), timestamp, 600, 12)
+        return username
+
+    def temporary_result(local, scopes):
+        return {'email': local.username, 'account_id': local.account_id,
+                'temporary': True, 'scopes': list(scopes)}
+
+    def temporary_session(s, account, local, request, response):
+        token, _, raw = _issue(s, account, 'session', 'browser', account.scopes)
+        _audit(s, request, 'auth.temporary.login', local.account_id, token.id)
+        response.set_cookie(cookie, raw, max_age=SESSION_TTL, path=cookie_path,
+                            secure=secure, httponly=True, samesite='strict')
+        return temporary_result(local, token.scopes)
+
+    @router.post('/temporary/register', status_code=201)
+    def register_temporary(body: Start, request: Request, response: Response):
+        username = temporary_request(request, body.email, 'register')
+        account_id = 'tmp-' + uid()
+        code = 'AT-' + secrets.token_urlsafe(18)
+        with sessions.begin() as s:
+            account = Account(email=account_id)
+            s.add(account)
+            s.flush()
+            create = _insert(s, TemporaryAccount).values(account_id=account_id, username=username,
+                code_hash=keyed(f'temporary:{username}:{code}')).on_conflict_do_nothing(
+                    index_elements=[TemporaryAccount.username]).returning(TemporaryAccount.account_id)
+            if not s.scalar(create):
+                raise HTTPException(409, '该用户名已注册，请使用平台登录码登录。')
+            local = s.get(TemporaryAccount, account_id)
+            _audit(s, request, 'auth.temporary.register', account_id, None)
+            result = temporary_session(s, account, local, request, response)
+        return {**result, 'login_code': code}
+
+    @router.post('/temporary/login')
+    def login_temporary(body: TemporaryLogin, request: Request, response: Response):
+        username = temporary_request(request, body.email, 'login')
+        check = keyed(f'temporary:{username}:{body.login_code.strip()}')
+        with sessions.begin() as s:
+            local = s.scalar(select(TemporaryAccount).where(TemporaryAccount.username == username))
+            if not hmac.compare_digest(check, local.code_hash if local else '0' * 64) or not local:
+                raise HTTPException(401, '邮箱或平台登录码有误')
+            account = _lock_account(s, local.account_id)
+            return temporary_session(s, account, local, request, response)
 
     @router.post('/start', status_code=202)
     def start(body: Start, request: Request):
         _csrf(request)
-        if not status()['ready']:
+        if temporary_mode() or not status()['ready']:
             raise HTTPException(503, unavailable)
         email = _email(body.email)
         timestamp = int(time.time())
@@ -332,7 +423,7 @@ def register(app, sessions, require, base_url, secret):
     def verify(body: Verify, request: Request, response: Response):
         _csrf(request)
         # A working mail relay is not needed to redeem a previously issued challenge.
-        if not login_configured():
+        if temporary_mode() or not login_configured():
             raise HTTPException(503, unavailable)
         timestamp = int(time.time())
         if body.token is not None and body.email is None and body.code is None:
@@ -376,6 +467,8 @@ def register(app, sessions, require, base_url, secret):
             binding = s.get(Credential, principal.token_id) if principal.token_id else None
             if not binding:
                 raise _denied()
+            if is_temporary(binding.email):
+                return temporary_result(s.get(TemporaryAccount, binding.email), principal.scopes)
             return {'email': binding.email, 'scopes': list(principal.scopes)}
 
     @router.post('/logout')
@@ -383,7 +476,7 @@ def register(app, sessions, require, base_url, secret):
         with sessions.begin() as s:
             s.execute(update(ApiToken).where(ApiToken.id == session.id).values(revoked_at=now()))
             _audit(s, request, 'auth.logout', session.owner, session.id)
-        response.delete_cookie(cookie, path='/', secure=secure, httponly=True, samesite='strict')
+        response.delete_cookie(cookie, path=cookie_path, secure=secure, httponly=True, samesite='strict')
         return {'ok': True}
 
     @router.get('/tokens')
@@ -422,7 +515,8 @@ def register(app, sessions, require, base_url, secret):
 
     @router.put('/users/{email}/scopes')
     def grant(email: str, body: Grant, request: Request, admin=Depends(require('admin'))):
-        email = _email(email)
+        if not (temporary_mode() and is_temporary(email)):
+            email = _email(email)
         if 'read' not in body.scopes:
             raise HTTPException(422, '账号需要保留读取权限')
         with sessions.begin() as s:

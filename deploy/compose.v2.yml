@@ -40,6 +40,7 @@ services:
       ATLAS_NFS_EXPORT: 172.16.8.1:/polymer-multi-modal/polymer-atlas
       API_TOKEN: ${API_TOKEN:?required}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?required}
+      ATLAS_AUTH_MODE: ${ATLAS_AUTH_MODE:-email}
       ATLAS_EMAIL_DOMAINS: ${ATLAS_EMAIL_DOMAINS:-xmu.edu.cn,stu.xmu.edu.cn}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-465}

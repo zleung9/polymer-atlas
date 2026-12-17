@@ -231,8 +231,11 @@ def create_app(database_url=None, data_root=None, token=None, public_base_url=No
             request.state.actor = principal
             kind = ('session' if cookie else 'personal' if principal.user_id else
                     'service' if principal.token_id else 'bootstrap')
+            temporary = identity.is_temporary(principal.user_id)
             request.state.transfer = {'revision': request.query_params.get('revision', '')[:50],
-                                      'verified_email': principal.user_id, 'credential_kind': kind}
+                                      'verified_email': None if temporary else principal.user_id,
+                                      'temporary_account_id': principal.user_id if temporary else None,
+                                      'credential_kind': kind}
             return principal
         return dependency
 

@@ -109,6 +109,7 @@ function App() {
           <Route path="/storage" element={<Storage />} />
           <Route path="/account" element={<Account />} />
           <Route path="/login" element={<Catalog />} />
+          <Route path="/register" element={<Catalog />} />
           <Route path="/connect" element={<Guide />} />
           <Route path="*" element={<Navigate to="/dataset" replace />} />
         </Routes>
